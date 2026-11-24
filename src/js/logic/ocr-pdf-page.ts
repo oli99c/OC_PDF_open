@@ -452,7 +452,7 @@ onPageReady(async function () {
       ) as HTMLTextAreaElement;
       if (textOutput) {
         const blob = new Blob([textOutput.value], { type: 'text/plain' });
-        downloadFile(blob, 'ocr-text.txt');
+        downloadFile(blob, 'ocr-text.txt', { direct: true });
       }
     });
   }
@@ -465,7 +465,8 @@ onPageReady(async function () {
           new Blob([new Uint8Array(pageState.searchablePdfBytes)], {
             type: 'application/pdf',
           }),
-          pageState.file?.name || 'document.pdf'
+          pageState.file?.name || 'document.pdf',
+          { direct: true }
         );
       }
     });

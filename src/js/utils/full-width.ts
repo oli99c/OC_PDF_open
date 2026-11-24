@@ -5,9 +5,7 @@ import { getStoredItem } from './safe-storage.js';
 export function initFullWidthMode() {
   const savedFullWidth = getStoredItem('fullWidthMode') !== 'false';
 
-  if (savedFullWidth) {
-    applyFullWidthMode(true);
-  }
+  applyFullWidthMode(savedFullWidth);
 }
 
 export function applyFullWidthMode(enabled: boolean) {
@@ -16,6 +14,9 @@ export function applyFullWidthMode(enabled: boolean) {
     '#tool-uploader, #signature-editor'
   );
   pageUploaders.forEach((uploader) => {
+    // la pleine largeur s'applique d'emblée en CSS (styles.css) pour éviter
+    // le saut de mise en page au chargement ; « etroit » la neutralise.
+    uploader.classList.toggle('etroit', !enabled);
     if (enabled) {
       uploader.classList.remove('max-w-2xl', 'max-w-4xl', 'max-w-5xl');
     } else {

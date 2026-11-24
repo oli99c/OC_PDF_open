@@ -1,6 +1,7 @@
 import createModule from '@neslinesli93/qpdf-wasm';
 import type { QpdfInstanceExtended } from '@/types';
 import { showLoader, hideLoader, showAlert } from '../ui.js';
+import { saveBlob } from './save-blob.js';
 import { createIcons } from 'lucide';
 import { state, resetState } from '../state.js';
 import * as pdfjsLib from 'pdfjs-dist';
@@ -71,19 +72,26 @@ export const formatBytes = (bytes: number, decimals = 1) => {
   return parseFloat((bytes / Math.pow(k, i)).toFixed(dm)) + ' ' + sizes[i];
 };
 
-export const downloadFile = (blob: Blob, filename: string): void => {
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = filename;
-  document.body.appendChild(a);
-  a.click();
-  document.body.removeChild(a);
-  URL.revokeObjectURL(url);
-  // signale le fichier produit (carte « Continuer avec ce fichier »)
-  window.dispatchEvent(
-    new CustomEvent('pdftools:file-produced', { detail: { blob, filename } })
+/**
+ * Remet un fichier produit à l'utilisateur. L'événement
+ * `pdftools:file-produced` est annulable : la carte « Résultat »
+ * (quick-tools-bar.ts) l'annule pour garder le fichier en attente (télécharger,
+ * renommer ou enchaîner un autre outil). Sans carte, ou avec `direct` (bouton
+ * « Télécharger » explicite), le fichier est téléchargé tout de suite.
+ */
+export const downloadFile = (
+  blob: Blob,
+  filename: string,
+  options: { direct?: boolean } = {}
+): void => {
+  const direct = options.direct === true;
+  const pris = !window.dispatchEvent(
+    new CustomEvent('pdftools:file-produced', {
+      detail: { blob, filename, direct },
+      cancelable: !direct,
+    })
   );
+  if (!pris) saveBlob(blob, filename);
 };
 
 export const readFileAsArrayBuffer = (

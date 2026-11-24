@@ -712,7 +712,9 @@ footer a {
   display: grid;
   gap: 1rem;
   padding: 1rem;
-  grid-template-columns: repeat(auto-fit, minmax(100px, 1fr));
+  /* 180 px mini : à 100 px les pages d'un relevé dense étaient illisibles ;
+     auto-fill pour que 2 pages ne s'étirent pas sur toute la largeur */
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
 }
 
 .legal-content h2 {
@@ -1995,6 +1997,19 @@ body:not(.ap-espace) #tool-uploader #process-btn:not(.hidden) {
   z-index: 20;
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
 }
+/* bouton collant désactivé : opaque, sinon le texte dessous transparaît */
+body:not(.ap-espace) #tool-uploader #process-btn:not(.hidden):disabled {
+  opacity: 1;
+  background: #374151;
+  color: #9ca3af;
+}
+
+/* pleine largeur dès le premier rendu (avant, full-width.ts retirait les
+   classes max-w-* après coup : la page s'élargissait d'un coup, CLS 0,18) ;
+   plafonnée pour rester lisible sur grand écran */
+body:not(.ap-espace) :is(#tool-uploader, #signature-editor):not(.etroit) {
+  max-width: 1400px;
+}
 
 /* barre d'outils rapide (quick-tools-bar.ts) */
 .ap-barre {
@@ -2139,8 +2154,95 @@ body:not(.ap-espace) #tool-uploader #process-btn:not(.hidden) {
   border-radius: 12px;
   box-shadow: 0 16px 40px rgba(0, 0, 0, 0.5);
   padding: 14px 16px;
-  z-index: 55;
+  /* sous l'en-tête (z 30) et son panneau « Tous les outils », sous les
+     fenêtres modales (z 50), au-dessus du bouton collant (z 20) */
+  z-index: 25;
   color: #e5e7eb;
+  max-height: calc(100vh - 92px);
+  overflow-y: auto;
+}
+body:has(.ap-panneau:not([hidden])) .ap-carte {
+  visibility: hidden;
+}
+.ap-carte-nom {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin: 10px 0 2px;
+}
+.ap-carte-nom input {
+  flex: 1;
+  min-width: 0;
+  padding: 6px 8px;
+  border-radius: 6px;
+  background: #1f1f1f;
+  border: 1px solid #4b5563;
+  color: #fff;
+  font-size: 0.875rem;
+}
+.ap-carte-nom input:focus {
+  outline: none;
+  border-color: #6366f1;
+}
+.ap-carte-ext {
+  color: #9ca3af;
+  font-size: 0.875rem;
+}
+.ap-carte-detail {
+  font-size: 0.8125rem;
+  color: #fcd34d;
+  margin: -4px 0 10px;
+  white-space: pre-line;
+}
+.ap-carte-principal {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 9px 12px;
+  border-radius: 8px;
+  background: var(--color-indigo-600, #4f46e5);
+  color: #fff;
+  font-weight: 600;
+  font-size: 0.9375rem;
+  margin-bottom: 12px;
+}
+.ap-carte-principal:hover,
+.ap-carte-principal:focus-visible {
+  background: var(--color-indigo-500, #6366f1);
+}
+.ap-carte-liste {
+  list-style: none;
+  margin: 10px 0;
+  padding: 0;
+  max-height: 180px;
+  overflow-y: auto;
+}
+.ap-carte-liste li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 0;
+  font-size: 0.8125rem;
+}
+.ap-carte-liste-nom {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ap-carte-liste-taille {
+  color: #9ca3af;
+}
+.ap-carte-liste-dl {
+  padding: 4px;
+  border-radius: 6px;
+  color: #a5b4fc;
+}
+.ap-carte-liste-dl:hover {
+  background: rgba(63, 67, 173, 0.35);
 }
 .ap-carte-courte {
   display: flex;
@@ -2170,7 +2272,7 @@ body:not(.ap-espace) #tool-uploader #process-btn:not(.hidden) {
 .ap-carte-fichier {
   color: #9ca3af;
   font-size: 0.8125rem;
-  margin: 2px 0 10px 28px;
+  margin: 2px 0 10px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;

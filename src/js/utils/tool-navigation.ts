@@ -186,6 +186,40 @@ export function suggestions(s: Stockage, courant: string | null, max = 4) {
     .slice(0, max);
 }
 
+/** Suffixe ajouté au nom du fichier produit, quand l'outil garde le nom source. */
+const SUFFIXES: Record<string, string> = {
+  'compress-pdf': '_compresse',
+  'ocr-pdf': '_ocr',
+  'page-numbers': '_numerote',
+  'rotate-pdf': '_pivote',
+  'organize-pdf': '_organise',
+  'delete-pages': '_pages-supprimees',
+  'remove-metadata': '_sans-metadonnees',
+  'unlock-pdf': '_deverrouille',
+};
+
+/** Nom proposé pour le fichier produit : « rapport.pdf » → « rapport_compresse.pdf ». */
+export function nomDeSortie(nom: string, outilId: string | null): string {
+  const suffixe = outilId ? SUFFIXES[outilId] : undefined;
+  if (!suffixe) return nom;
+  const m = /^(.*?)(\.[^.]+)?$/.exec(nom)!;
+  const base = m[1] || 'document';
+  if (base.endsWith(suffixe)) return nom;
+  return `${base}${suffixe}${m[2] || ''}`;
+}
+
+/** Sépare « nom.pdf » en ["nom", ".pdf"]. */
+export function separerExtension(nom: string): [string, string] {
+  const i = nom.lastIndexOf('.');
+  return i > 0 ? [nom.slice(0, i), nom.slice(i)] : [nom, ''];
+}
+
+export function tailleLisible(octets: number): string {
+  if (octets < 1024) return `${octets} o`;
+  if (octets < 1024 * 1024) return `${Math.round(octets / 1024)} Ko`;
+  return `${(octets / 1024 / 1024).toFixed(1).replace('.', ',')} Mo`;
+}
+
 export function urlOutil(id: string, base: string, langue: string): string {
   const b = base.endsWith('/') ? base : base + '/';
   return `${b}${langue && langue !== 'en' ? langue + '/' : ''}${id}.html`;

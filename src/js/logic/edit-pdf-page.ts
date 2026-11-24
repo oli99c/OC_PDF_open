@@ -3,6 +3,7 @@ import { createIcons, icons } from 'lucide';
 import { showAlert, showLoader, hideLoader } from '../ui.js';
 import { formatBytes, downloadFile } from '../utils/helpers.js';
 import { tabName } from '../utils/deduplicate-filename.js';
+import { traduireLibellesEditeur } from '../utils/editor-labels.js';
 import { batchDecryptIfNeeded } from '../utils/password-prompt.js';
 import { getEditorDisabledCategories } from '../utils/disabled-tools.js';
 import { editorFontFallback } from '../config/editor-fonts.js';
@@ -369,6 +370,13 @@ async function handleFiles(files: FileList | File[]) {
       });
 
       const registry = await viewerInstance.registry;
+      // libellés codés en dur en anglais dans l'éditeur (hors dictionnaire)
+      const hoteEditeur = Array.from(pdfContainer.querySelectorAll('*')).find(
+        (e) => e.shadowRoot
+      );
+      if (hoteEditeur?.shadowRoot)
+        traduireLibellesEditeur(hoteEditeur.shadowRoot, i18next.language);
+      traduireLibellesEditeur(document.body, i18next.language);
       docManagerPlugin = registry
         .getPlugin('document-manager')
         .provides() as unknown as DocManagerPlugin;
@@ -560,7 +568,7 @@ async function handleFiles(files: FileList | File[]) {
           const blob = new Blob([new Uint8Array(outBytes)], {
             type: 'application/pdf',
           });
-          downloadFile(blob, currentFileName);
+          downloadFile(blob, currentFileName, { direct: true });
         } catch (err) {
           console.error('Error downloading PDF:', err);
           showAlert('Error', 'Failed to download the edited PDF.');

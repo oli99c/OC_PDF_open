@@ -1,19 +1,23 @@
 // barre d'outils rapide (favoris, récents, tous les outils) dans
 // l'en-tête de chaque outil, et carte « Continuer avec ce fichier » après un
 // téléchargement de PDF. Logique dans tool-navigation.ts.
-import { getLanguageFromUrl, onPageReady } from '../i18n/i18n.js';
+import { getLanguageFromUrl, onPageReady, trText } from '../i18n/i18n.js';
 import { getToolIdFromPath } from './disabled-tools.js';
+import { saveBlob } from './save-blob.js';
 import {
   OUTILS,
   basculerFavori,
   deposerReprise,
   estPdf,
   favoris,
+  nomDeSortie,
   noterUtilisation,
   outil,
   raccourcis,
   reprendre,
+  separerExtension,
   suggestions,
+  tailleLisible,
   urlOutil,
   type Stockage,
 } from './tool-navigation.js';
@@ -56,19 +60,43 @@ function icone(nom: string) {
   return i;
 }
 
-// Fichier en attente de passage à un autre outil (carte « Continuer »)
-let fichierProduit: { blob: Blob; nom: string } | null = null;
+// Fichiers produits en attente (carte « Résultat ») : rien n'est téléchargé
+// sans clic, pour pouvoir enchaîner un autre outil avant de télécharger.
+interface Resultat {
+  blob: Blob;
+  nom: string;
+  telecharge: boolean;
+  le: number;
+  detail?: string;
+}
+let resultats: Resultat[] = [];
+let depart = false; // navigation voulue (continuer) : pas d'avertissement
+let derniereProduction = 0;
+
+/** Dernier PDF produit : celui qu'on peut passer à un autre outil. */
+const fichierProduit = () => {
+  const r = resultats[resultats.length - 1];
+  return r && estPdf(r.nom, r.blob.type) ? r : null;
+};
 
 async function continuerAvec(id: string) {
-  if (fichierProduit) {
+  const f = fichierProduit();
+  if (f) {
     try {
-      await deposerReprise(fichierProduit.blob, fichierProduit.nom, id);
+      await deposerReprise(f.blob, f.nom, id);
     } catch {
       /* IndexedDB indisponible : on ouvre l'outil sans le fichier */
     }
   }
+  depart = true;
   window.location.href = lien(id);
 }
+
+window.addEventListener('beforeunload', (e) => {
+  if (depart || !resultats.some((r) => !r.telecharge)) return;
+  e.preventDefault();
+  e.returnValue = '';
+});
 
 // --- Barre dans l'en-tête ------------------------------------------------
 
@@ -147,18 +175,19 @@ function construirePanneau(majRaccourcis: () => void): HTMLElement {
       (a, b) => Number(fav.includes(b.id)) - Number(fav.includes(a.id))
     );
     liste.replaceChildren();
-    titre.textContent = fichierProduit
-      ? `Continuer avec « ${fichierProduit.nom} » dans :`
+    const fp = fichierProduit();
+    titre.textContent = fp
+      ? `Continuer avec « ${fp.nom} » dans :`
       : 'Aller à un outil';
     for (const o of ordre) {
       if (q && !o.nom.toLowerCase().includes(q)) continue;
-      if (fichierProduit && !o.entreePdf) continue;
+      if (fp && !o.entreePdf) continue;
       const li = el('li', 'ap-ligne');
       const a = el('a', `ap-lien${o.id === courant ? ' ap-lien-actif' : ''}`);
       a.href = lien(o.id);
       a.append(icone(o.icone), el('span', '', o.nom));
       a.addEventListener('click', (e) => {
-        if (!fichierProduit) return;
+        if (!fichierProduit()) return;
         e.preventDefault();
         void continuerAvec(o.id);
       });
@@ -201,58 +230,207 @@ function construirePanneau(majRaccourcis: () => void): HTMLElement {
 
 // --- Carte « Continuer avec ce fichier » --------------------------------
 
-function afficherCarte(nom: string) {
+function telecharger(r: Resultat) {
+  saveBlob(r.blob, r.nom);
+  r.telecharge = true;
+}
+
+function fermerCarte() {
+  if (
+    resultats.some((r) => !r.telecharge) &&
+    !window.confirm(
+      'Le fichier produit n’a pas été téléchargé. Fermer quand même ?'
+    )
+  )
+    return;
+  resultats = [];
   document.getElementById('ap-carte')?.remove();
+}
+
+function boutonPrincipal(texte: string, ic: string, fn: () => void) {
+  const b = el('button', 'ap-carte-principal');
+  b.type = 'button';
+  b.append(icone(ic), el('span', '', texte));
+  b.addEventListener('click', fn);
+  return b;
+}
+
+function dessinerCarte() {
+  document.getElementById('ap-carte')?.remove();
+  if (!resultats.length) return;
   const c = el('div', 'ap-carte');
   c.id = 'ap-carte';
-  c.setAttribute('role', 'status');
+  c.setAttribute('role', 'region');
+  c.setAttribute('aria-label', 'Résultat');
+
   const fermer = el('button', 'ap-carte-fermer');
   fermer.type = 'button';
   fermer.setAttribute('aria-label', 'Fermer');
+  fermer.title = 'Fermer';
   fermer.append(icone('ph-x'));
-  fermer.addEventListener('click', () => {
-    c.remove();
-    fichierProduit = null;
-  });
+  fermer.addEventListener('click', fermerCarte);
   const tete = el('div', 'ap-carte-tete');
+  const plusieurs = resultats.length > 1;
   tete.append(
     icone('ph-check-circle'),
-    el('strong', '', 'Fichier prêt'),
+    el(
+      'strong',
+      '',
+      plusieurs ? `${resultats.length} fichiers prêts` : 'Fichier prêt'
+    ),
     fermer
   );
-  const fichier = el('div', 'ap-carte-fichier', nom);
-  const invite = el('div', 'ap-carte-invite', 'Continuer avec ce fichier :');
-  const boutons = el('div', 'ap-carte-boutons');
-  for (const id of suggestions(stockage, courant)) {
-    const o = outil(id)!;
-    const b = el('button', 'ap-carte-bouton');
-    b.type = 'button';
-    b.append(icone(o.icone), el('span', '', o.nom));
-    b.addEventListener('click', () => void continuerAvec(id));
-    boutons.append(b);
+  c.append(tete);
+
+  if (!plusieurs) {
+    const r = resultats[0];
+    // nom modifiable (extension gardée à part)
+    const [base, ext] = separerExtension(r.nom);
+    const ligne = el('label', 'ap-carte-nom');
+    const champ = el('input') as HTMLInputElement;
+    champ.type = 'text';
+    champ.value = base;
+    champ.spellcheck = false;
+    champ.setAttribute('aria-label', 'Nom du fichier');
+    champ.addEventListener('input', () => {
+      r.nom = (champ.value.trim() || 'document') + ext;
+    });
+    champ.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        telecharger(r);
+        dessinerCarte();
+      }
+    });
+    ligne.append(champ, el('span', 'ap-carte-ext', ext));
+    c.append(ligne);
+    c.append(
+      el(
+        'div',
+        'ap-carte-fichier',
+        tailleLisible(r.blob.size) + (r.telecharge ? ' · téléchargé' : '')
+      )
+    );
+    if (r.detail) c.append(el('div', 'ap-carte-detail', r.detail));
+    c.append(
+      r.telecharge
+        ? boutonPrincipal('Télécharger à nouveau', 'ph-download-simple', () =>
+            telecharger(r)
+          )
+        : boutonPrincipal('Télécharger', 'ph-download-simple', () => {
+            telecharger(r);
+            dessinerCarte();
+          })
+    );
+  } else {
+    const liste = el('ul', 'ap-carte-liste');
+    for (const r of resultats) {
+      const li = el('li');
+      li.append(el('span', 'ap-carte-liste-nom', r.nom));
+      li.append(
+        el('span', 'ap-carte-liste-taille', tailleLisible(r.blob.size))
+      );
+      const b = el('button', 'ap-carte-liste-dl');
+      b.type = 'button';
+      b.title = r.telecharge ? 'Téléchargé' : 'Télécharger';
+      b.setAttribute('aria-label', `Télécharger ${r.nom}`);
+      b.append(icone(r.telecharge ? 'ph-check' : 'ph-download-simple'));
+      b.addEventListener('click', () => {
+        telecharger(r);
+        dessinerCarte();
+      });
+      li.append(b);
+      liste.append(li);
+    }
+    c.append(liste);
+    const restants = resultats.filter((r) => !r.telecharge);
+    if (restants.length)
+      c.append(
+        boutonPrincipal(
+          `Tout télécharger (${restants.length})`,
+          'ph-download-simple',
+          () => {
+            restants.forEach(telecharger);
+            dessinerCarte();
+          }
+        )
+      );
   }
-  const autre = el('button', 'ap-carte-autre', 'Autre outil…');
-  autre.type = 'button';
-  autre.addEventListener('click', (e) => {
-    e.stopPropagation();
-    const barre = document.getElementById('ap-barre') as
-      | (HTMLElement & { ouvrirPanneau?: () => void })
-      | null;
-    const panneau = barre?.querySelector('.ap-panneau') as
-      | (HTMLElement & { redessiner?: () => void })
-      | null;
-    panneau?.redessiner?.();
-    barre?.ouvrirPanneau?.();
-  });
-  c.append(tete, fichier, invite, boutons, autre);
+
+  const fp = fichierProduit();
+  if (fp) {
+    const invite = el(
+      'div',
+      'ap-carte-invite',
+      plusieurs
+        ? `Ou continuer avec « ${fp.nom} » :`
+        : 'Ou continuer avec ce fichier :'
+    );
+    const boutons = el('div', 'ap-carte-boutons');
+    for (const id of suggestions(stockage, courant)) {
+      const o = outil(id)!;
+      const b = el('button', 'ap-carte-bouton');
+      b.type = 'button';
+      b.append(icone(o.icone), el('span', '', o.nom));
+      b.addEventListener('click', () => void continuerAvec(id));
+      boutons.append(b);
+    }
+    const autre = el('button', 'ap-carte-autre', 'Autre outil…');
+    autre.type = 'button';
+    autre.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const barre = document.getElementById('ap-barre') as
+        | (HTMLElement & { ouvrirPanneau?: () => void })
+        | null;
+      const panneau = barre?.querySelector('.ap-panneau') as
+        | (HTMLElement & { redessiner?: () => void })
+        | null;
+      panneau?.redessiner?.();
+      barre?.ouvrirPanneau?.();
+    });
+    c.append(invite, boutons, autre);
+  }
   document.body.append(c);
 }
 
 window.addEventListener('pdftools:file-produced', (e) => {
-  const d = (e as CustomEvent<{ blob: Blob; filename: string }>).detail;
-  if (!d || !estPdf(d.filename, d.blob.type)) return;
-  fichierProduit = { blob: d.blob, nom: d.filename };
-  afficherCarte(d.filename);
+  const d = (
+    e as CustomEvent<{ blob: Blob; filename: string; direct?: boolean }>
+  ).detail;
+  if (!d) return;
+  const maintenant = Date.now();
+  // nouvelle opération : on ne garde que les fichiers pas encore téléchargés
+  if (maintenant - derniereProduction > 3000)
+    resultats = resultats.filter((r) => !r.telecharge);
+  derniereProduction = maintenant;
+  const r: Resultat = {
+    blob: d.blob,
+    nom: d.direct ? d.filename : nomDeSortie(d.filename, courant),
+    telecharge: !!d.direct,
+    le: maintenant,
+  };
+  // téléchargement direct demandé (bouton explicite) : rien à retenir, sauf
+  // pour un PDF qu'on peut encore passer à un autre outil
+  if (d.direct && !estPdf(d.filename, d.blob.type)) return;
+  if (!d.direct) e.preventDefault(); // la carte prend le fichier en charge
+  resultats = [...resultats, r].slice(-10);
+  const panneau = document.querySelector('.ap-panneau') as
+    | (HTMLElement & { redessiner?: () => void })
+    | null;
+  panneau?.redessiner?.();
+  dessinerCarte();
+});
+
+// L'alerte « Succès » qui suit la production d'un fichier fait doublon avec la
+// carte : on la retire ; un avertissement utile (ex. compression) passe dans la
+// carte.
+window.addEventListener('pdftools:alert', (e) => {
+  if (!resultats.length || Date.now() - derniereProduction > 2000) return;
+  const d = (e as CustomEvent<{ message: string; type: string }>).detail;
+  e.preventDefault();
+  if (d?.type === 'warning' && d.message) {
+    resultats[resultats.length - 1].detail = trText(d.message);
+    dessinerCarte();
+  }
 });
 
 // --- Reprise du fichier transmis par l'outil précédent -----------------

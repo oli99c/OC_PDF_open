@@ -8,8 +8,32 @@ import {
   recents,
   suggestions,
   urlOutil,
+  nomDeSortie,
+  separerExtension,
+  tailleLisible,
   type Stockage,
 } from '../js/utils/tool-navigation';
+
+describe('fichier produit', () => {
+  it('ajoute le suffixe de l’outil au nom source', () => {
+    expect(nomDeSortie('rapport.pdf', 'compress-pdf')).toBe(
+      'rapport_compresse.pdf'
+    );
+    expect(nomDeSortie('rapport_compresse.pdf', 'compress-pdf')).toBe(
+      'rapport_compresse.pdf'
+    );
+    expect(nomDeSortie('merged.pdf', 'merge-pdf')).toBe('merged.pdf');
+    expect(nomDeSortie('a.b.pdf', 'ocr-pdf')).toBe('a.b_ocr.pdf');
+    expect(nomDeSortie('x.pdf', null)).toBe('x.pdf');
+  });
+  it('sépare l’extension et lit la taille', () => {
+    expect(separerExtension('a.b.pdf')).toEqual(['a.b', '.pdf']);
+    expect(separerExtension('sansext')).toEqual(['sansext', '']);
+    expect(tailleLisible(500)).toBe('500 o');
+    expect(tailleLisible(2048)).toBe('2 Ko');
+    expect(tailleLisible(4.4 * 1024 * 1024)).toBe('4,4 Mo');
+  });
+});
 
 function memoire(init: Record<string, string> = {}): Stockage {
   const m = new Map(Object.entries(init));

@@ -115,6 +115,20 @@ export const showAlert = (
   type: string = 'error',
   callback?: () => void
 ) => {
+  // la carte « Résultat » peut reprendre l'alerte de fin d'opération qui suit
+  // la production d'un fichier (pas de fenêtre « Succès » en plus de la carte)
+  if (
+    type !== 'error' &&
+    !window.dispatchEvent(
+      new CustomEvent('pdftools:alert', {
+        detail: { title, message, type },
+        cancelable: true,
+      })
+    )
+  ) {
+    if (callback) callback();
+    return;
+  }
   if (dom.alertTitle) dom.alertTitle.textContent = trText(title);
   if (dom.alertMessage) dom.alertMessage.textContent = trText(message);
   if (dom.alertModal) dom.alertModal.classList.remove('hidden');

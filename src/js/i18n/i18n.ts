@@ -108,6 +108,10 @@ let initPromise: Promise<typeof i18next> | null = null;
 
 const runInit = async (): Promise<typeof i18next> => {
   const currentLang = getLanguageFromUrl();
+  // mémorise la langue de la page : les liens sans préfixe (retour à
+  // l'accueil, BASE_URL) sont alors redirigés vers cette langue par
+  // language-redirect.js au lieu de retomber sur l'anglais.
+  if (currentLang !== 'en') setStoredItem(LANGUAGE_CHOICE_KEY, currentLang);
 
   await i18next.use(HttpBackend).init({
     lng: currentLang,
