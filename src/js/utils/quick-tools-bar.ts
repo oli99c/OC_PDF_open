@@ -427,8 +427,11 @@ window.addEventListener('pdftools:alert', (e) => {
   if (!resultats.length || Date.now() - derniereProduction > 2000) return;
   const d = (e as CustomEvent<{ message: string; type: string }>).detail;
   e.preventDefault();
-  if (d?.type === 'warning' && d.message) {
-    resultats[resultats.length - 1].detail = trText(d.message);
+  if (!d?.message) return;
+  const message = trText(d.message);
+  // garder les avertissements et les messages chiffrés (gain de compression)
+  if (d.type === 'warning' || /\d\s*(%|[KMG]i?B|[kKMG]o)\b/.test(message)) {
+    resultats[resultats.length - 1].detail = message;
     dessinerCarte();
   }
 });
