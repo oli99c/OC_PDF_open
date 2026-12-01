@@ -3,7 +3,10 @@ import { createIcons, icons } from 'lucide';
 import { showAlert, showLoader, hideLoader } from '../ui.js';
 import { formatBytes, downloadFile } from '../utils/helpers.js';
 import { tabName } from '../utils/deduplicate-filename.js';
-import { traduireLibellesEditeur } from '../utils/editor-labels.js';
+import {
+  arreterTraductionEditeur,
+  traduireLibellesEditeur,
+} from '../utils/editor-labels.js';
 import { batchDecryptIfNeeded } from '../utils/password-prompt.js';
 import { getEditorDisabledCategories } from '../utils/disabled-tools.js';
 import { editorFontFallback } from '../config/editor-fonts.js';
@@ -248,6 +251,7 @@ function resetViewer() {
   if (downloadBtn) downloadBtn.classList.add('hidden');
   if (fileDisplayArea) fileDisplayArea.innerHTML = '';
   if (fileInput) fileInput.value = '';
+  arreterTraductionEditeur();
   viewerInstance = null;
   docManagerPlugin = null;
   isViewerInitialized = false;
@@ -306,7 +310,11 @@ function initializePage() {
   });
 
   // PDF ouvert depuis Windows (application installee par defaut)
-  consumeLaunchedFiles((files) => handleFiles(files));
+  consumeLaunchedFiles(
+    (files) => handleFiles(files),
+    undefined,
+    () => showAlert('Invalid File', 'Please upload a valid PDF file.')
+  );
 }
 
 async function handleFileUpload(e: Event) {
@@ -374,9 +382,12 @@ async function handleFiles(files: FileList | File[]) {
       const hoteEditeur = Array.from(pdfContainer.querySelectorAll('*')).find(
         (e) => e.shadowRoot
       );
-      if (hoteEditeur?.shadowRoot)
-        traduireLibellesEditeur(hoteEditeur.shadowRoot, i18next.language);
-      traduireLibellesEditeur(document.body, i18next.language);
+      traduireLibellesEditeur(
+        hoteEditeur?.shadowRoot
+          ? [hoteEditeur.shadowRoot, document.body]
+          : document.body,
+        i18next.language
+      );
       docManagerPlugin = registry
         .getPlugin('document-manager')
         .provides() as unknown as DocManagerPlugin;

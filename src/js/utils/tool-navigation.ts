@@ -14,27 +14,27 @@ export interface OutilRapide {
 export const OUTILS: readonly OutilRapide[] = [
   {
     id: 'edit-pdf',
-    nom: 'Éditer / caviarder',
+    nom: 'Éditeur PDF',
     icone: 'ph-pencil-simple',
     entreePdf: true,
   },
-  { id: 'merge-pdf', nom: 'Fusionner', icone: 'ph-browsers', entreePdf: true },
-  { id: 'split-pdf', nom: 'Scinder', icone: 'ph-scissors', entreePdf: true },
+  { id: 'merge-pdf', nom: 'Fusionner des PDF', icone: 'ph-browsers', entreePdf: true },
+  { id: 'split-pdf', nom: 'Scinder un PDF', icone: 'ph-scissors', entreePdf: true },
   {
     id: 'compress-pdf',
-    nom: 'Compresser',
+    nom: 'Compresser un PDF',
     icone: 'ph-lightning',
     entreePdf: true,
   },
   {
     id: 'ocr-pdf',
-    nom: 'OCR (rendre cherchable)',
+    nom: 'OCR PDF',
     icone: 'ph-barcode',
     entreePdf: true,
   },
   {
     id: 'organize-pdf',
-    nom: 'Organiser les pages',
+    nom: 'Dupliquer et organiser',
     icone: 'ph-files',
     entreePdf: true,
   },
@@ -52,25 +52,25 @@ export const OUTILS: readonly OutilRapide[] = [
   },
   {
     id: 'rotate-pdf',
-    nom: 'Faire pivoter',
+    nom: 'Faire pivoter un PDF',
     icone: 'ph-arrow-clockwise',
     entreePdf: true,
   },
   {
     id: 'page-numbers',
-    nom: 'Numéroter les pages',
+    nom: 'Numéros de page',
     icone: 'ph-list-numbers',
     entreePdf: true,
   },
   {
     id: 'remove-metadata',
-    nom: 'Effacer les métadonnées',
+    nom: 'Supprimer les métadonnées',
     icone: 'ph-file-x',
     entreePdf: true,
   },
   {
     id: 'unlock-pdf',
-    nom: 'Déverrouiller',
+    nom: 'Déverrouiller un PDF',
     icone: 'ph-lock-open',
     entreePdf: true,
   },
@@ -99,6 +99,57 @@ export const OUTILS: readonly OutilRapide[] = [
     entreePdf: false,
   },
 ];
+
+/**
+ * Mots que tapent les utilisateurs (habitués de PDF24 notamment) et qui ne
+ * figurent pas dans le nom de l'outil. Recherche sans accents ni casse.
+ */
+const MOTS_CLES: Record<string, string> = {
+  'edit-pdf':
+    'editer modifier annoter caviarder caviardage noircir masquer anonymiser surligner commenter signer signature texte',
+  'merge-pdf': 'fusion combiner assembler joindre regrouper',
+  'split-pdf': 'diviser decouper separer couper scission',
+  'compress-pdf': 'reduire alleger taille poids mail email optimiser',
+  'ocr-pdf':
+    'reconnaissance texte cherchable rechercher copier scan scanne numerise',
+  'organize-pdf': 'organiser ordre reordonner deplacer trier pages dupliquer',
+  'extract-pages': 'extraire garder selection pages',
+  'delete-pages': 'supprimer enlever retirer effacer pages',
+  'rotate-pdf': 'pivoter rotation tourner orientation paysage portrait',
+  'page-numbers': 'numeroter numerotation pagination numero',
+  'remove-metadata': 'metadonnees auteur proprietes nettoyer confidentialite',
+  'unlock-pdf': 'deverrouiller mot de passe decrypter dechiffrer',
+  'pdf-to-excel': 'tableau xlsx tableur convertir extraire',
+  'word-to-pdf': 'docx doc convertir document',
+  'excel-to-pdf': 'xlsx xls tableur classeur convertir',
+  'image-to-pdf': 'jpg jpeg png photo scan image convertir',
+};
+
+/** Texte sans accents, en minuscules (« Décrypter » → « decrypter »). */
+export const sansAccents = (t: string) =>
+  t
+    .normalize('NFD')
+    .replace(/\p{Diacritic}/gu, '')
+    .toLowerCase();
+
+/**
+ * L'outil correspond-il à la recherche ? Chaque mot tapé doit commencer un
+ * mot du nom, des mots-clés ou de l'identifiant (« rotation » ne doit pas
+ * trouver « numérotation »).
+ */
+export function correspond(o: OutilRapide, recherche: string): boolean {
+  const mots = sansAccents(recherche).split(/\s+/).filter(Boolean);
+  if (!mots.length) return true;
+  const vocab = sansAccents(`${o.nom} ${MOTS_CLES[o.id] || ''} ${o.id}`)
+    .split(/[^a-z0-9]+/)
+    .filter(Boolean);
+  // pluriel toléré : « mots de passe » trouve « mot de passe »
+  const singulier = (m: string) =>
+    m.length > 3 ? m.replace(/[sx]$/, '') : m;
+  return mots.every((m) =>
+    vocab.some((v) => v.startsWith(m) || v.startsWith(singulier(m)))
+  );
+}
 
 const PAR_ID = new Map(OUTILS.map((o) => [o.id, o]));
 export const outil = (id: string): OutilRapide | undefined => PAR_ID.get(id);
@@ -201,7 +252,8 @@ const SUFFIXES: Record<string, string> = {
 /** Nom proposé pour le fichier produit : « rapport.pdf » → « rapport_compresse.pdf ». */
 export function nomDeSortie(nom: string, outilId: string | null): string {
   const suffixe = outilId ? SUFFIXES[outilId] : undefined;
-  if (!suffixe) return nom;
+  // un ZIP (plusieurs fichiers) garde le nom choisi par l'outil
+  if (!suffixe || !estPdf(nom)) return nom;
   const m = /^(.*?)(\.[^.]+)?$/.exec(nom)!;
   const base = m[1] || 'document';
   if (base.endsWith(suffixe)) return nom;
@@ -212,6 +264,43 @@ export function nomDeSortie(nom: string, outilId: string | null): string {
 export function separerExtension(nom: string): [string, string] {
   const i = nom.lastIndexOf('.');
   return i > 0 ? [nom.slice(0, i), nom.slice(i)] : [nom, ''];
+}
+
+/**
+ * Nom saisi dans la carte « Résultat » → nom de fichier valide sous Windows :
+ * extension retapée retirée (« rapport.pdf » ne donne pas « rapport.pdf.pdf »),
+ * caractères interdits remplacés, points et espaces finaux retirés.
+ */
+export function nomSaisi(saisie: string, ext: string): string {
+  let base = saisie.trim();
+  if (ext && base.toLowerCase().endsWith(ext.toLowerCase()))
+    base = base.slice(0, -ext.length);
+  base = base
+    .replace(/[\\/:*?"<>|\p{Cc}]/gu, '_')
+    .replace(/[. ]+$/, '')
+    .trim();
+  return (base || 'document') + ext;
+}
+
+/** « a.pdf » déjà pris par un résultat en attente → « a (2).pdf », « a (3).pdf »… */
+export function nomLibre(nom: string, pris: readonly { nom: string }[]): string {
+  const noms = new Set(pris.map((p) => p.nom.toLowerCase()));
+  if (!noms.has(nom.toLowerCase())) return nom;
+  const [base, ext] = separerExtension(nom);
+  for (let i = 2; ; i++) {
+    const n = `${base} (${i})${ext}`;
+    if (!noms.has(n.toLowerCase())) return n;
+  }
+}
+
+/**
+ * Message de fin d'opération à reprendre dans la carte « Résultat » :
+ * avertissements, informations, et messages chiffrés (gain de compression).
+ * Les simples « Succès » sont absorbés (la carte les remplace).
+ */
+export function messageAGarder(type: string, message: string): boolean {
+  if (type === 'warning' || type === 'info') return true;
+  return /\d\s*(%|[KMG]i?B|[kKMG]o)(?!\w)/.test(message);
 }
 
 export function tailleLisible(octets: number): string {
@@ -255,10 +344,15 @@ async function requete<T>(
 ): Promise<T> {
   const db = await ouvrir();
   try {
+    // on attend la fin de la transaction (et pas seulement de la requête) :
+    // une écriture n'est durable qu'à `complete`, et l'appelant navigue
+    // aussitôt vers l'outil suivant.
     return await new Promise<T>((ok, ko) => {
-      const r = fn(db.transaction(MAGASIN, mode).objectStore(MAGASIN));
-      r.onsuccess = () => ok(r.result as T);
-      r.onerror = () => ko(r.error);
+      const tx = db.transaction(MAGASIN, mode);
+      const r = fn(tx.objectStore(MAGASIN));
+      tx.oncomplete = () => ok(r.result as T);
+      tx.onerror = () => ko(tx.error || r.error);
+      tx.onabort = () => ko(tx.error || new Error('transaction annulée'));
     });
   } finally {
     db.close();
@@ -276,10 +370,23 @@ export async function deposerReprise(blob: Blob, nom: string, pour: string) {
   await requete<IDBValidKey>('readwrite', (m) => m.put(r, CLE));
 }
 
-/** Rend le fichier destiné à cet outil (une seule fois), sinon null. */
+async function effacerReprise() {
+  try {
+    await requete<undefined>('readwrite', (m) => m.delete(CLE));
+  } catch {
+    /* effacement impossible : sans conséquence, la reprise expire */
+  }
+}
+
+/**
+ * Rend le fichier destiné à cet outil, sinon null. `accepter` reçoit le
+ * fichier et dit s'il a bien été remis à l'outil : l'entrée n'est effacée
+ * qu'en cas de succès (sinon elle reste jusqu'à expiration).
+ */
 export async function reprendre(
   pour: string,
-  maintenant = Date.now()
+  maintenant = Date.now(),
+  accepter: (f: File) => boolean | Promise<boolean> = () => true
 ): Promise<File | null> {
   let r: Reprise | undefined;
   try {
@@ -288,12 +395,13 @@ export async function reprendre(
     return null;
   }
   if (!r) return null;
-  if (r.pour !== pour && maintenant - r.le <= DUREE_REPRISE_MS) return null;
-  try {
-    await requete<undefined>('readwrite', (m) => m.delete(CLE));
-  } catch {
-    /* effacement impossible : sans conséquence, la reprise expire */
+  if (maintenant - r.le > DUREE_REPRISE_MS) {
+    await effacerReprise();
+    return null;
   }
-  if (r.pour !== pour || maintenant - r.le > DUREE_REPRISE_MS) return null;
-  return new File([r.blob], r.nom, { type: r.type });
+  if (r.pour !== pour) return null;
+  const f = new File([r.blob], r.nom, { type: r.type });
+  if (!(await accepter(f))) return null;
+  await effacerReprise();
+  return f;
 }

@@ -64,12 +64,19 @@ export function hexToRgb(hex: string): { r: number; g: number; b: number } {
 }
 
 export const formatBytes = (bytes: number, decimals = 1) => {
-  if (bytes === 0) return '0 Bytes';
+  // interface en français : octets (o, Ko, Mo) et virgule décimale
+  const fr =
+    typeof document !== 'undefined' &&
+    /^fr\b/i.test(document.documentElement.lang || '');
+  const sizes = fr
+    ? ['o', 'Ko', 'Mo', 'Go', 'To']
+    : ['Bytes', 'KB', 'MB', 'GB', 'TB'];
+  if (bytes === 0) return `0 ${sizes[0]}`;
   const k = 1024;
   const dm = decimals < 0 ? 0 : decimals;
-  const sizes = ['Bytes', 'KB', 'MB', 'GB', 'TB'];
   const i = Math.floor(Math.log(bytes) / Math.log(k));
-  return parseFloat((bytes / Math.pow(k, i)).toFixed(dm)) + ' ' + sizes[i];
+  const v = parseFloat((bytes / Math.pow(k, i)).toFixed(dm));
+  return (fr ? String(v).replace('.', ',') : String(v)) + ' ' + sizes[i];
 };
 
 /**

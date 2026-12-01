@@ -30,12 +30,16 @@ const CONTROLES =
 export function traduireLibelle(texte: string, d: Dico): string | null {
   const t = texte.trim();
   if (!t) return null;
+  // remplaçant en fonction : un « $& » ou « $1 » dans une traduction reste littéral
   const v = d.exact.get(t);
-  if (v !== undefined) return texte.replace(t, v);
+  if (v !== undefined) return texte.replace(t, () => v);
   for (const [en, tr] of d.prefixes)
-    if (t.startsWith(en) && en !== tr) return texte.replace(en, tr);
+    if (t.startsWith(en) && en !== tr) return texte.replace(en, () => tr);
   return null;
 }
+
+// racines déjà surveillées par l'observateur courant (shadow roots compris)
+let surveiller: ((racine: Node) => void) | null = null;
 
 function traduireNoeud(n: Node, d: Dico) {
   if (n.nodeType === Node.TEXT_NODE) {
@@ -52,7 +56,11 @@ function traduireNoeud(n: Node, d: Dico) {
     const v = traduireLibelle(val, d);
     if (v !== null && v !== val) n.setAttribute(a, v);
   }
-  if (n.shadowRoot) traduireArbre(n.shadowRoot, d);
+  if (n.shadowRoot) {
+    // un shadow root n'est pas couvert par subtree : on l'observe aussi
+    surveiller?.(n.shadowRoot);
+    traduireArbre(n.shadowRoot, d);
+  }
   for (const c of Array.from(n.childNodes)) traduireNoeud(c, d);
 }
 
@@ -60,28 +68,51 @@ function traduireArbre(racine: Node, d: Dico) {
   for (const c of Array.from(racine.childNodes)) traduireNoeud(c, d);
 }
 
-/** Traduit et surveille les libellés d'une racine (shadow DOM de l'éditeur). */
+let observateur: MutationObserver | null = null;
+
+/** Arrête la surveillance (fermeture de l'éditeur). */
+export function arreterTraductionEditeur(): void {
+  observateur?.disconnect();
+  observateur = null;
+  surveiller = null;
+}
+
+/**
+ * Traduit et surveille les libellés d'une ou plusieurs racines, y compris
+ * les shadow roots rencontrés en chemin. Un seul observateur actif à la
+ * fois : un nouvel appel remplace le précédent (pas d'accumulation quand
+ * l'éditeur est fermé puis rouvert).
+ */
 export function traduireLibellesEditeur(
-  racine: Node,
+  racines: Node | Node[],
   langue: string
 ): MutationObserver | null {
+  arreterTraductionEditeur();
   const d = DICOS[langue.split('-')[0]];
   if (!d) return null;
-  traduireArbre(racine, d);
   const obs = new MutationObserver((mutations) => {
     for (const m of mutations) {
       if (m.type === 'childList')
         m.addedNodes.forEach((n) => traduireNoeud(n, d));
-      else if (m.type === 'characterData') traduireNoeud(m.target, d);
-      else if (m.type === 'attributes') traduireNoeud(m.target, d);
+      else traduireNoeud(m.target, d);
     }
   });
-  obs.observe(racine, {
-    childList: true,
-    subtree: true,
-    characterData: true,
-    attributes: true,
-    attributeFilter: ATTRIBUTS,
-  });
+  const vues = new WeakSet<Node>();
+  surveiller = (racine) => {
+    if (vues.has(racine)) return;
+    vues.add(racine);
+    obs.observe(racine, {
+      childList: true,
+      subtree: true,
+      characterData: true,
+      attributes: true,
+      attributeFilter: ATTRIBUTS,
+    });
+  };
+  observateur = obs;
+  for (const r of Array.isArray(racines) ? racines : [racines]) {
+    surveiller(r);
+    traduireArbre(r, d);
+  }
   return obs;
 }

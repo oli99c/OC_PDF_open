@@ -3,12 +3,16 @@ import {
   CLE_FAVORIS,
   OUTILS,
   basculerFavori,
+  correspond,
   noterUtilisation,
   raccourcis,
   recents,
   suggestions,
   urlOutil,
   nomDeSortie,
+  nomSaisi,
+  nomLibre,
+  messageAGarder,
   separerExtension,
   tailleLisible,
   type Stockage,
@@ -25,6 +29,51 @@ describe('fichier produit', () => {
     expect(nomDeSortie('merged.pdf', 'merge-pdf')).toBe('merged.pdf');
     expect(nomDeSortie('a.b.pdf', 'ocr-pdf')).toBe('a.b_ocr.pdf');
     expect(nomDeSortie('x.pdf', null)).toBe('x.pdf');
+  });
+  it('résultat en attente de même nom : « (2) » plutôt qu’écraser', () => {
+    expect(nomLibre('a.pdf', [])).toBe('a.pdf');
+    expect(nomLibre('a.pdf', [{ nom: 'A.pdf' }])).toBe('a (2).pdf');
+    expect(nomLibre('a.pdf', [{ nom: 'a.pdf' }, { nom: 'a (2).pdf' }])).toBe(
+      'a (3).pdf'
+    );
+  });
+  it('ne suffixe pas un ZIP de plusieurs fichiers', () => {
+    expect(nomDeSortie('compressed-pdfs.zip', 'compress-pdf')).toBe(
+      'compressed-pdfs.zip'
+    );
+  });
+  it('nom saisi : extension retapée, caractères interdits, fin en point', () => {
+    expect(nomSaisi('rapport.pdf', '.pdf')).toBe('rapport.pdf');
+    expect(nomSaisi('Rapport.PDF', '.pdf')).toBe('Rapport.pdf');
+    expect(nomSaisi('a/b:c*?', '.pdf')).toBe('a_b_c__.pdf');
+    expect(nomSaisi('fin. ', '.pdf')).toBe('fin.pdf');
+    expect(nomSaisi('   ', '.pdf')).toBe('document.pdf');
+    expect(nomSaisi('v1.2 final', '.pdf')).toBe('v1.2 final.pdf');
+  });
+  it('recherche : synonymes PDF24, sans accents ni casse, tous les mots', () => {
+    const ids = (q: string) =>
+      OUTILS.filter((o) => correspond(o, q)).map((o) => o.id);
+    expect(ids('diviser')).toEqual(['split-pdf']);
+    expect(ids('Réduire')).toEqual(['compress-pdf']);
+    expect(ids('caviarder')).toEqual(['edit-pdf']);
+    expect(ids('mot de passe')).toEqual(['unlock-pdf']);
+    expect(ids('mots de passe')).toEqual(['unlock-pdf']);
+    expect(ids('photos')).toEqual(['image-to-pdf']);
+    expect(ids('jpg')).toEqual(['image-to-pdf']);
+    expect(ids('rotation')).toEqual(['rotate-pdf']);
+    expect(ids('metadonnees')).toEqual(['remove-metadata']);
+    expect(ids('')).toHaveLength(OUTILS.length);
+    expect(ids('zzz')).toEqual([]);
+  });
+  it('message de fin repris dans la carte : chiffré, avertissement, info', () => {
+    expect(messageAGarder('success', 'Compressed 45% smaller')).toBe(true);
+    expect(messageAGarder('success', 'Saved 12.3%).')).toBe(true);
+    expect(messageAGarder('success', '11,9 Mo → 4,4 Mo')).toBe(true);
+    expect(messageAGarder('success', 'Reduced by 2 MB')).toBe(true);
+    expect(messageAGarder('warning', 'Already optimized')).toBe(true);
+    expect(messageAGarder('info', 'No changes needed')).toBe(true);
+    expect(messageAGarder('success', 'PDF merged successfully!')).toBe(false);
+    expect(messageAGarder('success', 'Split into 3 files')).toBe(false);
   });
   it('sépare l’extension et lit la taille', () => {
     expect(separerExtension('a.b.pdf')).toEqual(['a.b', '.pdf']);

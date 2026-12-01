@@ -131,22 +131,69 @@ export const showAlert = (
   }
   if (dom.alertTitle) dom.alertTitle.textContent = trText(title);
   if (dom.alertMessage) dom.alertMessage.textContent = trText(message);
-  if (dom.alertModal) dom.alertModal.classList.remove('hidden');
+  if (dom.alertModal) {
+    // fenêtre accessible : annoncée, focus dedans, Échap ferme, focus rendu
+    if (!alertOpener)
+      alertOpener = document.activeElement as HTMLElement | null;
+    const m = dom.alertModal;
+    m.setAttribute('role', type === 'error' ? 'alertdialog' : 'dialog');
+    m.setAttribute('aria-modal', 'true');
+    if (dom.alertTitle) {
+      dom.alertTitle.id ||= 'alert-title';
+      m.setAttribute('aria-labelledby', dom.alertTitle.id);
+    }
+    if (dom.alertMessage) {
+      dom.alertMessage.id ||= 'alert-message';
+      m.setAttribute('aria-describedby', dom.alertMessage.id);
+    }
+    m.classList.remove('hidden');
+  }
 
   if (dom.alertOkBtn) {
     const newOkBtn = dom.alertOkBtn.cloneNode(true) as HTMLElement;
     dom.alertOkBtn.replaceWith(newOkBtn);
     dom.alertOkBtn = newOkBtn;
 
-    newOkBtn.addEventListener('click', () => {
+    const fermer = () => {
       hideAlert();
       if (callback) callback();
-    });
+    };
+    newOkBtn.addEventListener('click', fermer);
+    if (alertKeydown)
+      document.removeEventListener('keydown', alertKeydown, true);
+    alertKeydown = (e: KeyboardEvent) => {
+      // fenêtre masquée par un autre moyen que hideAlert : on se retire
+      if (dom.alertModal?.classList.contains('hidden')) {
+        hideAlert();
+        return;
+      }
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        e.stopPropagation();
+        fermer();
+      } else if (e.key === 'Tab') {
+        // un seul bouton : le focus reste dans la fenêtre
+        e.preventDefault();
+        newOkBtn.focus();
+      }
+    };
+    document.addEventListener('keydown', alertKeydown, true);
+    newOkBtn.focus();
   }
 };
 
+let alertOpener: HTMLElement | null = null;
+let alertKeydown: ((e: KeyboardEvent) => void) | null = null;
+
 export const hideAlert = () => {
   if (dom.alertModal) dom.alertModal.classList.add('hidden');
+  if (alertKeydown) {
+    document.removeEventListener('keydown', alertKeydown, true);
+    alertKeydown = null;
+  }
+  const retour = alertOpener;
+  alertOpener = null;
+  if (retour?.isConnected) retour.focus();
 };
 
 export const switchView = (view: string) => {

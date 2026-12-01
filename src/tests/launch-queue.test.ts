@@ -49,6 +49,35 @@ describe('launch-queue (ouverture des PDF depuis Windows)', () => {
     expect(onFiles).toHaveBeenCalledWith([pdf]);
   });
 
+  it('fichier devenu illisible : ignore sans planter, et le signale', async () => {
+    const pdf = new File(['%PDF'], 'b.pdf', { type: 'application/pdf' });
+    const perdu = {
+      kind: 'file',
+      getFile: () => Promise.reject(new Error('NotFoundError')),
+    };
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    expect(await filesFromLaunchParams({ files: [perdu, handle(pdf)] })).toEqual(
+      [pdf]
+    );
+
+    let consumer: ((p: { files?: unknown[] }) => Promise<void>) | undefined;
+    const target = {
+      launchQueue: {
+        setConsumer: (c: never) => {
+          consumer = c;
+        },
+      },
+    };
+    const onFiles = vi.fn();
+    const onNothing = vi.fn();
+    consumeLaunchedFiles(onFiles, target as never, onNothing);
+    await consumer!({ files: [perdu] });
+    await consumer!({ files: [] });
+    expect(onFiles).not.toHaveBeenCalled();
+    expect(onNothing).toHaveBeenCalledTimes(1);
+    warn.mockRestore();
+  });
+
   it('ne fait rien hors application installee', () => {
     expect(consumeLaunchedFiles(vi.fn(), {})).toBe(false);
   });

@@ -7,10 +7,14 @@ import { saveBlob } from './save-blob.js';
 import {
   OUTILS,
   basculerFavori,
+  correspond,
   deposerReprise,
   estPdf,
   favoris,
+  messageAGarder,
   nomDeSortie,
+  nomLibre,
+  nomSaisi,
   noterUtilisation,
   outil,
   raccourcis,
@@ -135,10 +139,14 @@ function construireBarre(): HTMLElement {
   );
 
   const panneau = construirePanneau(majRaccourcis);
-  const ouvrir = (oui: boolean) => {
+  panneau.id = 'ap-panneau';
+  bouton.setAttribute('aria-controls', panneau.id);
+  const ouvrir = (oui: boolean, rendreFocus = false) => {
+    if (panneau.hidden === !oui) return;
     panneau.hidden = !oui;
     bouton.setAttribute('aria-expanded', String(oui));
     if (oui) (panneau.querySelector('input') as HTMLInputElement)?.focus();
+    else if (rendreFocus) bouton.focus();
   };
   bouton.addEventListener('click', (e) => {
     e.stopPropagation();
@@ -147,8 +155,15 @@ function construireBarre(): HTMLElement {
   document.addEventListener('click', (e) => {
     if (!panneau.hidden && !panneau.contains(e.target as Node)) ouvrir(false);
   });
+  // Échap ferme le panneau ouvert et rend le focus au bouton ; ne touche à
+  // rien quand le panneau est fermé (Échap sert aussi aux fenêtres des outils)
   document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape') ouvrir(false);
+    if (e.key === 'Escape' && !panneau.hidden) ouvrir(false, true);
+  });
+  // Tab hors du panneau : on le referme (pas de panneau orphelin ouvert)
+  panneau.addEventListener('focusout', (e) => {
+    const vers = e.relatedTarget as Node | null;
+    if (vers && !panneau.contains(vers) && vers !== bouton) ouvrir(false);
   });
   (barre as HTMLElement & { ouvrirPanneau?: () => void }).ouvrirPanneau = () =>
     ouvrir(true);
@@ -180,14 +195,16 @@ function construirePanneau(majRaccourcis: () => void): HTMLElement {
       ? `Continuer avec « ${fp.nom} » dans :`
       : 'Aller à un outil';
     for (const o of ordre) {
-      if (q && !o.nom.toLowerCase().includes(q)) continue;
+      if (q && !correspond(o, q)) continue;
       if (fp && !o.entreePdf) continue;
       const li = el('li', 'ap-ligne');
       const a = el('a', `ap-lien${o.id === courant ? ' ap-lien-actif' : ''}`);
       a.href = lien(o.id);
       a.append(icone(o.icone), el('span', '', o.nom));
       a.addEventListener('click', (e) => {
-        if (!fichierProduit()) return;
+        // Ctrl/Maj/clic milieu : ouverture normale dans un autre onglet
+        if (!fichierProduit() || e.ctrlKey || e.metaKey || e.shiftKey) return;
+        if (e.button !== 0) return;
         e.preventDefault();
         void continuerAvec(o.id);
       });
@@ -214,7 +231,13 @@ function construirePanneau(majRaccourcis: () => void): HTMLElement {
       liste.append(li);
     }
     if (!liste.children.length)
-      liste.append(el('li', 'ap-vide', 'Aucun outil trouvé'));
+      liste.append(
+        el(
+          'li',
+          'ap-vide',
+          'Aucun outil trouvé. Essayez : réduire, diviser, caviarder, mot de passe, Word.'
+        )
+      );
   };
   recherche.addEventListener('input', dessiner);
   recherche.addEventListener('keydown', (e) => {
@@ -293,7 +316,7 @@ function dessinerCarte() {
     champ.spellcheck = false;
     champ.setAttribute('aria-label', 'Nom du fichier');
     champ.addEventListener('input', () => {
-      r.nom = (champ.value.trim() || 'document') + ext;
+      r.nom = nomSaisi(champ.value, ext);
     });
     champ.addEventListener('keydown', (e) => {
       if (e.key === 'Enter') {
@@ -392,6 +415,22 @@ function dessinerCarte() {
   document.body.append(c);
 }
 
+// Zone d'annonce persistante : la carte est recréée à chaque rendu, un lecteur
+// d'écran n'annoncerait pas son apparition sans cette région déjà en place.
+function annoncer(texte: string) {
+  let z = document.getElementById('ap-annonce');
+  if (!z) {
+    z = el('div', 'sr-only');
+    z.id = 'ap-annonce';
+    z.setAttribute('aria-live', 'polite');
+    document.body.append(z);
+  }
+  z.textContent = '';
+  setTimeout(() => {
+    if (z) z.textContent = texte;
+  }, 50);
+}
+
 window.addEventListener('pdftools:file-produced', (e) => {
   const d = (
     e as CustomEvent<{ blob: Blob; filename: string; direct?: boolean }>
@@ -412,12 +451,28 @@ window.addEventListener('pdftools:file-produced', (e) => {
   // pour un PDF qu'on peut encore passer à un autre outil
   if (d.direct && !estPdf(d.filename, d.blob.type)) return;
   if (!d.direct) e.preventDefault(); // la carte prend le fichier en charge
-  resultats = [...resultats, r].slice(-10);
+  // relance de l'outil : la nouvelle version remplace l'ancienne de même nom
+  // si celle-ci a déjà été téléchargée ; sinon on garde les deux (« (2) »)
+  resultats = resultats.filter((x) => !(x.nom === r.nom && x.telecharge));
+  r.nom = nomLibre(r.nom, resultats);
+  resultats = [...resultats, r];
+  if (resultats.length > 10) {
+    // au-delà de 10, on garde les plus récents mais on télécharge ceux qui
+    // sortent pour ne rien perdre sans le dire
+    resultats.slice(0, -10).forEach((x) => x.telecharge || telecharger(x));
+    resultats = resultats.slice(-10);
+  }
   const panneau = document.querySelector('.ap-panneau') as
     | (HTMLElement & { redessiner?: () => void })
     | null;
   panneau?.redessiner?.();
   dessinerCarte();
+  if (!d.direct)
+    annoncer(
+      resultats.length > 1
+        ? `${resultats.length} fichiers prêts`
+        : `Fichier prêt : ${r.nom}`
+    );
 });
 
 // L'alerte « Succès » qui suit la production d'un fichier fait doublon avec la
@@ -429,8 +484,7 @@ window.addEventListener('pdftools:alert', (e) => {
   e.preventDefault();
   if (!d?.message) return;
   const message = trText(d.message);
-  // garder les avertissements et les messages chiffrés (gain de compression)
-  if (d.type === 'warning' || /\d\s*(%|[KMG]i?B|[kKMG]o)\b/.test(message)) {
+  if (messageAGarder(d.type, message)) {
     resultats[resultats.length - 1].detail = message;
     dessinerCarte();
   }
@@ -470,10 +524,18 @@ if (courant && outil(courant)) {
   );
   if (zoneNav) zoneNav.append(construireBarre());
   onPageReady(() => {
-    // laisser l'outil brancher ses propres écouteurs avant de lui donner le fichier
-    setTimeout(async () => {
-      const f = await reprendre(courant);
-      if (f && deposerDansOutil(f)) noteReprise(f.name);
-    }, 300);
+    // laisser l'outil brancher ses propres écouteurs avant de lui donner le
+    // fichier ; si son champ de fichier n'est pas encore là, on réessaie
+    // jusqu'à 3 s. Le fichier n'est effacé de la reprise qu'une fois remis.
+    const essayer = (reste: number) =>
+      setTimeout(async () => {
+        if (!document.querySelector('input[type=file]') && reste > 0) {
+          essayer(reste - 1);
+          return;
+        }
+        const f = await reprendre(courant, Date.now(), deposerDansOutil);
+        if (f) noteReprise(f.name);
+      }, 300);
+    essayer(9);
   });
 }

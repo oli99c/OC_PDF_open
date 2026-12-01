@@ -11,6 +11,11 @@ import {
   UnsupportedOcrLanguageError,
 } from '../utils/tesseract-language-availability.js';
 import { initI18n, t, onPageReady } from '../i18n/index.js';
+import i18next from 'i18next';
+import {
+  langueOcrParDefaut,
+  nomLangueOcr,
+} from '../utils/ocr-language-defaults.js';
 
 const pageState: OcrState = {
   file: null,
@@ -87,6 +92,7 @@ function resetState() {
     'process-btn'
   ) as HTMLButtonElement;
   if (processBtn) processBtn.disabled = true;
+  preselectionnerLangue();
 }
 
 function updateLanguageAvailabilityNotice() {
@@ -271,7 +277,6 @@ function populateLanguageList() {
     const label = document.createElement('label');
     label.className =
       'flex items-center gap-2 p-2 rounded-md hover:bg-gray-700 cursor-pointer';
-    label.dataset.search = `${name} ${code}`.toLowerCase();
 
     const checkbox = document.createElement('input');
     checkbox.type = 'checkbox';
@@ -279,10 +284,30 @@ function populateLanguageList() {
     checkbox.className =
       'lang-checkbox w-4 h-4 rounded text-indigo-600 bg-gray-700 border-gray-600 focus:ring-indigo-500';
 
+    const nomAffiche = nomLangueOcr(code, name, i18next.language);
+    label.dataset.search = `${nomAffiche} ${name} ${code}`.toLowerCase();
     label.append(checkbox);
-    label.append(document.createTextNode(' ' + name));
+    label.append(document.createTextNode(' ' + nomAffiche));
     langList.appendChild(label);
   });
+}
+
+/** Coche la langue de l'interface (si disponible) et met l'écran à jour. */
+function preselectionnerLangue() {
+  const langList = document.getElementById('lang-list');
+  if (!langList) return;
+  const cases = Array.from(
+    langList.querySelectorAll('.lang-checkbox')
+  ) as HTMLInputElement[];
+  if (cases.some((c) => c.checked)) return;
+  const code = langueOcrParDefaut(
+    i18next.language,
+    cases.map((c) => c.value)
+  );
+  const cible = cases.find((c) => c.value === code);
+  if (!cible) return;
+  cible.checked = true;
+  langList.dispatchEvent(new Event('change', { bubbles: true }));
 }
 
 onPageReady(async function () {
@@ -373,12 +398,18 @@ onPageReady(async function () {
       const selected = Array.from(
         langList.querySelectorAll('.lang-checkbox:checked')
       ).map(function (cb) {
-        return tesseractLanguages[
-          (cb as HTMLInputElement).value as keyof typeof tesseractLanguages
-        ];
+        const code = (cb as HTMLInputElement).value;
+        return nomLangueOcr(
+          code,
+          tesseractLanguages[code as keyof typeof tesseractLanguages],
+          i18next.language
+        );
       });
 
       if (selectedLangsDisplay) {
+        // la valeur est écrite ici : la passe de traduction des data-i18n ne
+        // doit plus la remettre à « Aucune »
+        selectedLangsDisplay.removeAttribute('data-i18n');
         selectedLangsDisplay.textContent =
           selected.length > 0 ? selected.join(', ') : t('tools:ocrPdf.none');
       }
@@ -387,6 +418,8 @@ onPageReady(async function () {
         processBtn.disabled = selected.length === 0;
       }
     });
+    // la langue de l'interface est cochée d'office (un clic de moins)
+    preselectionnerLangue();
   }
 
   // Whitelist preset

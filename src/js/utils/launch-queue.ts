@@ -26,7 +26,12 @@ export async function filesFromLaunchParams(
   const files: File[] = [];
   for (const handle of handles) {
     if (handle.kind && handle.kind !== 'file') continue;
-    files.push(await handle.getFile());
+    try {
+      files.push(await handle.getFile());
+    } catch (err) {
+      // fichier déplacé, supprimé ou verrouillé (OneDrive) depuis le clic
+      console.warn('Fichier lancé illisible :', err);
+    }
   }
   return files.filter(isPdfFile);
 }
@@ -36,12 +41,15 @@ export function consumeLaunchedFiles(
   onFiles: (files: File[]) => void | Promise<void>,
   target: { launchQueue?: LaunchQueueLike } = window as unknown as {
     launchQueue?: LaunchQueueLike;
-  }
+  },
+  onNothing?: () => void
 ): boolean {
   if (!target.launchQueue) return false;
   target.launchQueue.setConsumer(async (params) => {
     const files = await filesFromLaunchParams(params);
     if (files.length > 0) await onFiles(files);
+    // des fichiers étaient lancés mais aucun n'est lisible ni PDF : le dire
+    else if ((params.files?.length ?? 0) > 0) onNothing?.();
   });
   return true;
 }

@@ -141,6 +141,19 @@ describe('helpers', () => {
     it('should handle decimal values', () => {
       expect(formatBytes(1536)).toBe('1.5 KB');
     });
+
+    it('uses French units and decimal comma when the page is in French', () => {
+      const avant = document.documentElement.lang;
+      document.documentElement.lang = 'fr';
+      try {
+        expect(formatBytes(0)).toBe('0 o');
+        expect(formatBytes(29)).toBe('29 o');
+        expect(formatBytes(1536)).toBe('1,5 Ko');
+        expect(formatBytes(5242880)).toBe('5 Mo');
+      } finally {
+        document.documentElement.lang = avant;
+      }
+    });
   });
 
   describe('parsePageRanges', () => {

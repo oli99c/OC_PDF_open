@@ -1995,7 +1995,11 @@ body:not(.ap-espace) #tool-uploader #process-btn:not(.hidden) {
   position: sticky;
   bottom: 12px;
   z-index: 20;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+  /* ombre portée vers le haut : signale que des réglages passent dessous
+     (sans dépendre de la couleur de fond du conteneur) */
+  box-shadow:
+    0 -18px 24px -8px rgba(0, 0, 0, 0.6),
+    0 8px 24px rgba(0, 0, 0, 0.45);
 }
 /* bouton collant désactivé : opaque, sinon le texte dessous transparaît */
 body:not(.ap-espace) #tool-uploader #process-btn:not(.hidden):disabled {
@@ -2309,11 +2313,41 @@ body:has(.ap-panneau:not([hidden])) .ap-carte {
 .ap-carte-autre:hover {
   text-decoration: underline;
 }
+/* éditeur plein écran : la carte se place en bas à droite, au-dessus du
+   bouton « Télécharger le PDF modifié », pour ne couvrir ni la barre
+   d'outils de l'éditeur (recherche, commentaires) ni ce bouton */
 body.ap-espace .ap-carte {
-  top: 56px;
+  top: auto;
+  bottom: 84px;
+  max-height: calc(100vh - 140px);
+}
+/* « Fichier repris » : en bas à gauche, jamais sur la carte « Résultat » */
+.ap-carte.ap-carte-courte {
+  top: auto;
+  bottom: 16px;
+  right: auto;
+  left: 16px;
 }
 @media (max-width: 900px) {
   .ap-raccourcis {
     display: none;
   }
+}
+
+/* anneau de focus visible pour la navigation au clavier, partout (l'outline
+   d'origine était transparent sur le bouton d'action, quasi noir ailleurs) */
+a:focus-visible,
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+summary:focus-visible,
+[tabindex]:focus-visible {
+  outline: 2px solid #a5b4fc !important;
+  outline-offset: 2px !important;
+}
+#process-btn:focus-visible,
+.btn-gradient:focus-visible {
+  outline: 3px solid #ffffff !important;
+  outline-offset: 3px !important;
 }
