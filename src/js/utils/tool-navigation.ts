@@ -245,6 +245,7 @@ const SUFFIXES: Record<string, string> = {
   'rotate-pdf': '_pivote',
   'organize-pdf': '_organise',
   'delete-pages': '_pages-supprimees',
+  'extract-pages': '_extrait',
   'remove-metadata': '_sans-metadonnees',
   'unlock-pdf': '_deverrouille',
 };

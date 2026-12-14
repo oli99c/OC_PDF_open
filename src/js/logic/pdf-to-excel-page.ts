@@ -105,6 +105,24 @@ async function convert() {
       });
     }
 
+    // Pas de tableau quadrillé : second passage qui aligne le texte en colonnes
+    // (factures, balances, relevés sans bordures).
+    if (allTables.length === 0) {
+      for (let i = 0; i < pageCount; i++) {
+        showLoader(
+          trText(
+            'Looking for tables without borders, page {{n}} of {{pageCount}}...',
+            { n: i + 1, pageCount }
+          )
+        );
+        doc
+          .getPage(i)
+          .findTables({ strategy: 'text' })
+          .filter((t) => t.rowCount >= 2 && t.colCount >= 2)
+          .forEach((t) => allTables.push({ page: i + 1, rows: t.rows }));
+      }
+    }
+
     if (allTables.length === 0) {
       showAlert('No Tables Found', 'No tables were detected in this PDF.');
       return;

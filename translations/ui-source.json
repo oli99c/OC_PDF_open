@@ -2424,9 +2424,10 @@
   "Delete": {
     "files": [
       "logic/bookmark-pdf.ts",
-      "logic/edit-pdf-text-dock.ts"
+      "logic/edit-pdf-text-dock.ts",
+      "logic/organize-pdf-page.ts"
     ],
-    "fileCount": 2
+    "fileCount": 3
   },
   "Delete \"{{title}}\"?": {
     "files": [
@@ -2442,10 +2443,9 @@
   },
   "Delete Page": {
     "files": [
-      "logic/duplicate-organize.ts",
-      "logic/organize-pdf-page.ts"
+      "logic/duplicate-organize.ts"
     ],
-    "fileCount": 2
+    "fileCount": 1
   },
   "Delete Pages": {
     "files": [
@@ -2653,6 +2653,12 @@
     ],
     "fileCount": 1
   },
+  "Duplicate": {
+    "files": [
+      "logic/organize-pdf-page.ts"
+    ],
+    "fileCount": 1
+  },
   "Duplicate Field Name": {
     "files": [
       "logic/form-creator.ts"
@@ -2667,10 +2673,9 @@
   },
   "Duplicate Page": {
     "files": [
-      "logic/duplicate-organize.ts",
-      "logic/organize-pdf-page.ts"
+      "logic/duplicate-organize.ts"
     ],
-    "fileCount": 2
+    "fileCount": 1
   },
   "Duplicate Page Numbers": {
     "files": [
@@ -2981,6 +2986,12 @@
     ],
     "fileCount": 1
   },
+  "Extract & Download ZIP": {
+    "files": [
+      "logic/extract-pages-page.ts"
+    ],
+    "fileCount": 1
+  },
   "Extract Images": {
     "files": [
       "utils/wasm-provider.ts",
@@ -3009,6 +3020,12 @@
   "Extract all images from PDF": {
     "files": [
       "workflow/nodes/registry.ts"
+    ],
+    "fileCount": 1
+  },
+  "Extract pages": {
+    "files": [
+      "logic/extract-pages-page.ts"
     ],
     "fileCount": 1
   },
@@ -5035,6 +5052,12 @@
     ],
     "fileCount": 2
   },
+  "Looking for tables without borders, page {{n}} of {{pageCount}}...": {
+    "files": [
+      "logic/pdf-to-excel-page.ts"
+    ],
+    "fileCount": 1
+  },
   "Lossless (No Quality Loss)": {
     "files": [
       "workflow/nodes/control-specs.ts"
@@ -5701,9 +5724,21 @@
     ],
     "fileCount": 1
   },
+  "One PDF per page (ZIP)": {
+    "files": [
+      "logic/extract-pages-page.ts"
+    ],
+    "fileCount": 1
+  },
   "One PDF per range": {
     "files": [
       "logic/split-pdf-page.ts"
+    ],
+    "fileCount": 1
+  },
+  "One PDF with the selected pages": {
+    "files": [
+      "logic/extract-pages-page.ts"
     ],
     "fileCount": 1
   },
@@ -5801,9 +5836,10 @@
   },
   "Output": {
     "files": [
-      "logic/compress-pdf-page.ts"
+      "logic/compress-pdf-page.ts",
+      "logic/extract-pages-page.ts"
     ],
-    "fileCount": 1
+    "fileCount": 2
   },
   "Overlay": {
     "files": [

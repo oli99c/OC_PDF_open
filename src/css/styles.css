@@ -2194,7 +2194,7 @@ body:has(.ap-panneau:not([hidden])) .ap-carte {
 }
 .ap-carte-detail {
   font-size: 0.8125rem;
-  color: #fcd34d;
+  color: #d1d5db;
   margin: -4px 0 10px;
   white-space: pre-line;
 }

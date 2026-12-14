@@ -164,6 +164,62 @@ const domReady = (): Promise<void> =>
 
 const I18N_READY_TIMEOUT_MS = 5000;
 
+// Fichiers déposés ou choisis avant que la page soit prête : gardés, puis
+// transmis à l'outil (#file-input) une fois toutes les initialisations faites.
+let earlyFiles: File[] | null = null;
+let earlyInputChange = false;
+let pendingReady = 0;
+
+const holdDrop = (event: DragEvent) => {
+  event.preventDefault();
+  const files = event.dataTransfer?.files;
+  if (event.type === 'drop' && files && files.length > 0) {
+    earlyFiles = Array.from(files);
+  }
+};
+const holdChange = (event: Event) => {
+  if ((event.target as HTMLElement | null)?.id === 'file-input') {
+    earlyInputChange = true;
+  }
+};
+
+const replayEarlyFiles = (): void => {
+  window.removeEventListener('dragover', holdDrop);
+  window.removeEventListener('drop', holdDrop);
+  window.removeEventListener('change', holdChange, true);
+  const dropped = earlyFiles;
+  const changed = earlyInputChange;
+  earlyFiles = null;
+  earlyInputChange = false;
+  const zone = document.getElementById('drop-zone');
+  const input = document.getElementById('file-input');
+  if (dropped?.length) {
+    // rejoue le dépôt tel que l'utilisateur l'a fait, sur la zone de l'outil
+    if (zone) {
+      const drop = new Event('drop', { bubbles: true, cancelable: true });
+      Object.defineProperty(drop, 'dataTransfer', {
+        value: { files: dropped, types: ['Files'] },
+      });
+      zone.dispatchEvent(drop);
+      return;
+    }
+    if (!(input instanceof HTMLInputElement) || typeof DataTransfer === 'undefined')
+      return;
+    const transfer = new DataTransfer();
+    (input.multiple ? dropped : dropped.slice(0, 1)).forEach((f) =>
+      transfer.items.add(f)
+    );
+    input.files = transfer.files;
+  } else if (
+    !changed ||
+    !(input instanceof HTMLInputElement) ||
+    !input.files?.length
+  ) {
+    return;
+  }
+  input!.dispatchEvent(new Event('change', { bubbles: true }));
+};
+
 export const onPageReady = (callback: () => void | Promise<void>): void => {
   const i18nReady = Promise.race([
     initI18n().then(
@@ -172,13 +228,19 @@ export const onPageReady = (callback: () => void | Promise<void>): void => {
     ),
     new Promise<void>((resolve) => setTimeout(resolve, I18N_READY_TIMEOUT_MS)),
   ]);
-  const holdDrop = (event: DragEvent) => event.preventDefault();
-  window.addEventListener('dragover', holdDrop);
-  window.addEventListener('drop', holdDrop);
-  void Promise.all([domReady(), i18nReady]).then(() => {
-    window.removeEventListener('dragover', holdDrop);
-    window.removeEventListener('drop', holdDrop);
-    return callback();
+  if (pendingReady === 0) {
+    window.addEventListener('dragover', holdDrop);
+    window.addEventListener('drop', holdDrop);
+    window.addEventListener('change', holdChange, true);
+  }
+  pendingReady++;
+  void Promise.all([domReady(), i18nReady]).then(async () => {
+    try {
+      await callback();
+    } finally {
+      pendingReady--;
+      if (pendingReady === 0) replayEarlyFiles();
+    }
   });
 };
 

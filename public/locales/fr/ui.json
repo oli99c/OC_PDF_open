@@ -1641,5 +1641,12 @@
   "{{value}}x": "{{value}}x",
   "{{width}} x {{height}} {{unit}}": "{{width}} x {{height}} {{unit}}",
   "• {{label}}: 1 page": "• {{label}} : 1 page",
-  "• {{label}}: {{count}} pages": "• {{label}} : {{count}} pages"
+  "• {{label}}: {{count}} pages": "• {{label}} : {{count}} pages",
+  "Extract pages": "Extraire les pages",
+  "Extract & Download ZIP": "Extraire et télécharger le ZIP",
+  "One PDF with the selected pages": "Un seul PDF avec les pages choisies",
+  "One PDF per page (ZIP)": "Un PDF par page (ZIP)",
+  "Duplicate": "Dupliquer",
+  "e.g., 3,1,4,2": "ex. 3,1,4,2",
+  "Looking for tables without borders, page {{n}} of {{pageCount}}...": "Recherche de tableaux sans bordures, page {{n}} sur {{pageCount}}…"
 }

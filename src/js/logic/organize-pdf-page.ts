@@ -32,6 +32,11 @@ onPageReady(initializePage);
 function initializePage() {
   createIcons({ icons });
 
+  const orderInput = document.getElementById(
+    'page-order-input'
+  ) as HTMLInputElement | null;
+  if (orderInput) orderInput.placeholder = trText('e.g., 3,1,4,2');
+
   const fileInput = document.getElementById('file-input') as HTMLInputElement;
   const dropZone = document.getElementById('drop-zone');
   const processBtn = document.getElementById('process-btn');
@@ -305,19 +310,27 @@ async function renderThumbnails() {
     imgContainer.appendChild(pageLabel);
 
     const controlsDiv = document.createElement('div');
-    controlsDiv.className = 'flex items-center justify-center gap-4';
+    controlsDiv.className = 'flex items-center justify-center gap-2';
 
-    const duplicateBtn = document.createElement('button');
-    duplicateBtn.className =
-      'duplicate-btn bg-green-600 hover:bg-green-700 text-white rounded-full w-8 h-8 flex items-center justify-center';
-    duplicateBtn.title = trText('Duplicate Page');
-    duplicateBtn.innerHTML = '<i data-lucide="copy-plus" class="w-5 h-5"></i>';
-
-    const deleteBtn = document.createElement('button');
-    deleteBtn.className =
-      'delete-btn bg-red-600 hover:bg-red-700 text-white rounded-full w-8 h-8 flex items-center justify-center';
-    deleteBtn.title = trText('Delete Page');
-    deleteBtn.innerHTML = '<i data-lucide="x-circle" class="w-5 h-5"></i>';
+    // boutons nommés (et non pastilles de couleur sans légende)
+    const pageButton = (cls: string, label: string, hover: string) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = `${cls} bg-gray-700 ${hover} text-gray-100 text-xs font-medium rounded-md px-2 py-1 border border-gray-600`;
+      b.title = label;
+      b.textContent = label;
+      return b;
+    };
+    const duplicateBtn = pageButton(
+      'duplicate-btn',
+      trText('Duplicate'),
+      'hover:bg-gray-600'
+    );
+    const deleteBtn = pageButton(
+      'delete-btn',
+      trText('Delete'),
+      'hover:bg-red-700'
+    );
 
     controlsDiv.append(duplicateBtn, deleteBtn);
     wrapper.append(imgContainer, controlsDiv);

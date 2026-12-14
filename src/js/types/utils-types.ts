@@ -101,7 +101,7 @@ export interface PyMuPDFPage {
   getText(format?: string): string;
   getImages(): Array<{ data: Uint8Array; ext: string; xref: number }>;
   extractTables?(): unknown[];
-  findTables(): Array<{
+  findTables(options?: { strategy?: 'lines' | 'text' }): Array<{
     rows: (string | null)[][];
     markdown: string;
     rowCount: number;

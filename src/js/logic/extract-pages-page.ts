@@ -156,6 +156,60 @@ function showOptions() {
   if (totalPagesSpan) {
     totalPagesSpan.textContent = extractState.totalPages.toString();
   }
+  drawOutputChoice();
+}
+
+/** Sortie : un seul PDF des pages choisies (par défaut) ou un PDF par page en ZIP. */
+function outputMode(): 'single' | 'zip' {
+  const zip = document.getElementById(
+    'extract-output-zip'
+  ) as HTMLInputElement | null;
+  return zip?.checked ? 'zip' : 'single';
+}
+
+function updateProcessLabel() {
+  const processBtn = document.getElementById('process-btn');
+  if (!processBtn) return;
+  processBtn.textContent =
+    outputMode() === 'zip'
+      ? trText('Extract & Download ZIP')
+      : trText('Extract pages');
+}
+
+function drawOutputChoice() {
+  const processBtn = document.getElementById('process-btn');
+  if (!processBtn || document.getElementById('extract-output')) {
+    updateProcessLabel();
+    return;
+  }
+  const box = document.createElement('fieldset');
+  box.id = 'extract-output';
+  box.className = 'mb-6';
+  const legend = document.createElement('legend');
+  legend.className = 'mb-2 text-sm font-medium text-gray-300';
+  legend.textContent = trText('Output');
+  box.append(legend);
+  const choices: [string, string, boolean][] = [
+    ['extract-output-single', trText('One PDF with the selected pages'), true],
+    ['extract-output-zip', trText('One PDF per page (ZIP)'), false],
+  ];
+  for (const [id, label, checked] of choices) {
+    const row = document.createElement('label');
+    row.className = 'flex items-center gap-2 text-sm text-gray-200 mb-1';
+    row.htmlFor = id;
+    const radio = document.createElement('input');
+    radio.type = 'radio';
+    radio.name = 'extract-output';
+    radio.id = id;
+    radio.checked = checked;
+    radio.addEventListener('change', updateProcessLabel);
+    const span = document.createElement('span');
+    span.textContent = label;
+    row.append(radio, span);
+    box.append(row);
+  }
+  processBtn.before(box);
+  updateProcessLabel();
 }
 
 async function extractPages() {
@@ -179,9 +233,36 @@ async function extractPages() {
   showLoader('Extracting pages...');
 
   try {
-    const zip = new JSZip();
-    const baseName = extractState.file?.name.replace('.pdf', '') || 'document';
+    const baseName =
+      extractState.file?.name.replace(/\.pdf$/i, '') || 'document';
 
+    if (outputMode() === 'single') {
+      const newPdf = await PDFDocument.create();
+      const copied = await newPdf.copyPages(
+        extractState.pdfDoc!,
+        pagesToExtract.map((n) => n - 1)
+      );
+      copied.forEach((p) => newPdf.addPage(p));
+      const bytes = await newPdf.save();
+      downloadFile(
+        new Blob([new Uint8Array(bytes)], { type: 'application/pdf' }),
+        `${baseName}.pdf`
+      );
+      hideLoader();
+      showAlert(
+        'Success',
+        trText('Extracted {{length}} page(s) successfully!', {
+          length: pagesToExtract.length,
+        }),
+        'success',
+        () => {
+          resetState();
+        }
+      );
+      return;
+    }
+
+    const zip = new JSZip();
     for (const pageNum of pagesToExtract) {
       const newPdf = await PDFDocument.create();
       const [copiedPage] = await newPdf.copyPages(extractState.pdfDoc, [

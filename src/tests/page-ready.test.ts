@@ -36,4 +36,37 @@ describe('onPageReady file drops', () => {
     window.dispatchEvent(late);
     expect(late.defaultPrevented).toBe(false);
   });
+
+  it('hands a file dropped before the page is ready to the tool once it is', async () => {
+    document.body.innerHTML =
+      '<div id="drop-zone"><input id="file-input" type="file" multiple></div>';
+    const received: string[] = [];
+    onPageReady(() => {
+      document.getElementById('drop-zone')!.addEventListener('drop', (e) => {
+        const files = (e as DragEvent).dataTransfer!.files;
+        received.push(...Array.from(files).map((f) => f.name));
+      });
+    });
+    const file = new File(['%PDF-1.4'], 'facture.pdf', {
+      type: 'application/pdf',
+    });
+    const drop = new Event('drop', { cancelable: true }) as DragEvent;
+    Object.defineProperty(drop, 'dataTransfer', { value: { files: [file] } });
+    window.dispatchEvent(drop);
+
+    await vi.waitFor(() => expect(received).toEqual(['facture.pdf']));
+  });
+
+  it('does nothing after ready when no file was dropped early', async () => {
+    document.body.innerHTML = '<input id="file-input" type="file">';
+    const change = vi.fn();
+    let ready = false;
+    onPageReady(() => {
+      document.getElementById('file-input')!.addEventListener('change', change);
+      ready = true;
+    });
+    await vi.waitFor(() => expect(ready).toBe(true));
+    await new Promise((r) => setTimeout(r, 20));
+    expect(change).not.toHaveBeenCalled();
+  });
 });
