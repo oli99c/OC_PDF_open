@@ -24,6 +24,7 @@ import {
   loadRuntimeConfig,
   isToolDisabled,
   isCurrentPageDisabled,
+  getToolIdFromPath,
 } from './utils/disabled-tools.js';
 import {
   getStoredItem,
@@ -144,10 +145,13 @@ const init = async () => {
       });
 
       const brandName = __BRAND_NAME__ || 'BentoPDF';
+      // page d'un outil : son nom dans l'onglet (« Compresser un PDF - marque »)
+      const toolHere = outil(getToolIdFromPath() || '');
       document.title = trText('{{brandName}} - {{title}}', {
         brandName,
         title: t('simpleMode.title'),
       });
+      if (toolHere) document.title = `${toolHere.nom} - ${brandName}`;
 
       const toolsHeader = document.getElementById('tools-header');
       if (toolsHeader) {

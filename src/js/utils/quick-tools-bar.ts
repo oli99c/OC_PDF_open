@@ -519,10 +519,13 @@ function noteReprise(nom: string) {
 
 if (courant && outil(courant)) {
   noterUtilisation(stockage, courant);
-  // onglets distinguables : « Compresser un PDF - <marque> »
+  // onglets distinguables : « Compresser un PDF - <marque> » (après la
+  // traduction de la page, qui réécrit le titre)
   const nomOutil = outil(courant)!.nom;
-  if (!document.title.includes(nomOutil))
-    document.title = `${nomOutil} - ${document.title.split(' - ')[0]}`;
+  onPageReady(() => {
+    if (!document.title.includes(nomOutil))
+      document.title = `${nomOutil} - ${document.title.split(' - ')[0]}`;
+  });
   const zoneNav = document.querySelector(
     'nav[data-simple-nav] .container > div'
   );
