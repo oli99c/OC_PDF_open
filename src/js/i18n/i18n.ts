@@ -359,6 +359,16 @@ export const applyTranslations = (): void => {
     }
   });
 
+  // exemples de saisie écrits en anglais dans les pages, sans clé dédiée
+  document
+    .querySelectorAll<HTMLInputElement>(
+      'input[placeholder]:not([data-i18n-placeholder])'
+    )
+    .forEach((input) => {
+      const translated = trText(input.placeholder);
+      if (translated) input.placeholder = translated;
+    });
+
   document.documentElement.lang = i18next.language;
   document.documentElement.dir = ['ar', 'fa'].includes(i18next.language)
     ? 'rtl'

@@ -7,6 +7,7 @@ import {
   getPDFDocument,
   formatBytes,
   initializeQpdf,
+  invalidPageRangeParts,
 } from '../utils/helpers.js';
 import { loadPdfWithPasswordPrompt } from '../utils/password-prompt.js';
 import { state } from '../state.js';
@@ -352,6 +353,17 @@ onPageReady(() => {
           ).value;
           if (!pageRangeInput)
             throw new Error(trText('Choose a valid page range.'));
+          const invalidParts = invalidPageRangeParts(
+            pageRangeInput,
+            totalPages
+          );
+          if (invalidParts.length > 0)
+            throw new Error(
+              trText(
+                'This document has {{total}} pages: "{{parts}}" is not a page of it. Enter for example 2-4 or 1, 5, 8.',
+                { total: totalPages, parts: invalidParts.join(', ') }
+              )
+            );
 
           const { groups: rangeGroups, indices: rangeIndices } =
             parseRangeGroups(pageRangeInput, totalPages);
@@ -494,7 +506,7 @@ onPageReady(() => {
         const pdfBytes = await extractPages(uniqueIndices);
         downloadFile(
           new Blob([new Uint8Array(pdfBytes)], { type: 'application/pdf' }),
-          'split-document.pdf'
+          state.files[0]?.name || 'document.pdf'
         );
       }
 

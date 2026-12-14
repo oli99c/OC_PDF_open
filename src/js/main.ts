@@ -32,6 +32,11 @@ import {
 } from './utils/safe-storage.js';
 import { sanitizeTranslationHtml } from './utils/translation-html.js';
 import type { ToolCategory } from '@/types';
+import {
+  correspond,
+  outil,
+  sansAccents,
+} from './utils/tool-navigation.js';
 
 const FAVORITE_STAR_PATHS = [
   [
@@ -753,8 +758,13 @@ const init = async () => {
           const toolId =
             toolHref.split('/').pop()?.replace('.html', '') || toolName;
 
-          const isMatch =
-            toolName.includes(searchTerm) || toolSubtitle.includes(searchTerm);
+          // même recherche que la barre du haut : début de mot, sans accents,
+          // mots-clés d'usage (« iban », « mail », « scan »…)
+          const known = outil(toolId);
+          const isMatch = known
+            ? correspond(known, searchTerm)
+            : sansAccents(toolName).includes(sansAccents(searchTerm)) ||
+              sansAccents(toolSubtitle).includes(sansAccents(searchTerm));
           const isDuplicate = seenToolIds.has(toolId);
 
           if (isMatch && !isDuplicate) {
@@ -771,6 +781,16 @@ const init = async () => {
       allTools.forEach((tool) => {
         searchResultsContainer.appendChild(tool);
       });
+
+      if (allTools.length === 0) {
+        const empty = document.createElement('p');
+        empty.className = 'col-span-full text-gray-300 py-6';
+        empty.textContent = trText(
+          'No tool for "{{term}}". Try another word, or open "All tools" at the top right.',
+          { term: (searchBar as HTMLInputElement).value.trim() }
+        );
+        searchResultsContainer.appendChild(empty);
+      }
 
       createIcons({ icons });
     });

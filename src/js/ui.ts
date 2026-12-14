@@ -50,7 +50,19 @@ export const dom = {
 };
 
 export const showLoader = (text = t('common.loading'), progress?: number) => {
-  if (dom.loaderText) dom.loaderText.textContent = trText(text);
+  if (dom.loaderText) {
+    dom.loaderText.textContent = trText(text);
+    // rappel sous le message : le travail se fait sur le poste, ne pas fermer
+    if (!document.getElementById('loader-hint')) {
+      const hint = document.createElement('p');
+      hint.id = 'loader-hint';
+      hint.className = 'text-gray-400 text-sm text-center max-w-xs';
+      hint.textContent = trText(
+        'Processing happens on your computer. Keep this tab open.'
+      );
+      dom.loaderText.after(hint);
+    }
+  }
 
   // Add or update progress bar if progress is provided
   const loaderModal = dom.loaderModal;

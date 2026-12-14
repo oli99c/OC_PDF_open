@@ -4,6 +4,7 @@ import {
   formatBytes,
   downloadFile,
   parsePageRanges,
+  invalidPageRangeParts,
 } from '../utils/helpers.js';
 import { PDFDocument } from 'pdf-lib';
 import { loadPdfWithPasswordPrompt } from '../utils/password-prompt.js';
@@ -218,6 +219,21 @@ async function extractPages() {
   ) as HTMLInputElement;
   if (!pagesInput || !pagesInput.value.trim()) {
     showAlert('No Pages', 'Please enter page numbers to extract.');
+    return;
+  }
+
+  const invalid = invalidPageRangeParts(
+    pagesInput.value,
+    extractState.totalPages
+  );
+  if (invalid.length > 0) {
+    showAlert(
+      'Invalid Pages',
+      trText(
+        'This document has {{total}} pages: "{{parts}}" is not a page of it. Enter for example 2-4 or 1, 5, 8.',
+        { total: extractState.totalPages, parts: invalid.join(', ') }
+      )
+    );
     return;
   }
 

@@ -124,37 +124,45 @@ export function parsePageRanges(
   const parts = rangeString.split(',');
 
   for (const part of parts) {
-    const trimmedPart = part.trim();
-    if (!trimmedPart) continue;
-
-    if (trimmedPart.includes('-')) {
-      const [start, end] = trimmedPart.split('-').map(Number);
-      if (
-        isNaN(start) ||
-        isNaN(end) ||
-        start < 1 ||
-        end > totalPages ||
-        start > end
-      ) {
-        console.warn(`Invalid range skipped: ${trimmedPart}`);
-        continue;
-      }
-
-      for (let i = start; i <= end; i++) {
-        indices.add(i - 1);
-      }
-    } else {
-      const pageNum = Number(trimmedPart);
-
-      if (isNaN(pageNum) || pageNum < 1 || pageNum > totalPages) {
-        console.warn(`Invalid page number skipped: ${trimmedPart}`);
-        continue;
-      }
-      indices.add(pageNum - 1);
+    const range = readPageRangePart(part, totalPages);
+    if (range === 'empty') continue;
+    if (range === 'invalid') {
+      console.warn(`Invalid page range skipped: ${part.trim()}`);
+      continue;
     }
+    for (let i = range[0]; i <= range[1]; i++) indices.add(i - 1);
   }
 
   return Array.from(indices).sort((a, b) => a - b);
+}
+
+/** Lit « 5 » ou « 2-4 » (entiers, dans le document) ; 'invalid' sinon. */
+function readPageRangePart(
+  part: string,
+  totalPages: number
+): [number, number] | 'empty' | 'invalid' {
+  const p = part.trim();
+  if (!p) return 'empty';
+  const m = /^(\d+)\s*(?:-\s*(\d+))?$/.exec(p);
+  if (!m) return 'invalid';
+  const start = Number(m[1]);
+  const end = m[2] === undefined ? start : Number(m[2]);
+  if (start < 1 || end > totalPages || start > end) return 'invalid';
+  return [start, end];
+}
+
+/**
+ * Morceaux d'une saisie de pages qui ne désignent pas des pages du document
+ * (« 1.5 », « x », « 0 », « 9-2 », « 1-100 » sur 8 pages). Vide si tout est valide.
+ */
+export function invalidPageRangeParts(
+  rangeString: string,
+  totalPages: number
+): string[] {
+  return rangeString
+    .split(',')
+    .filter((part) => readPageRangePart(part, totalPages) === 'invalid')
+    .map((part) => part.trim());
 }
 
 /**

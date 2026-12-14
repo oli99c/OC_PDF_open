@@ -5,6 +5,7 @@ import {
   hexToRgb,
   formatBytes,
   parsePageRanges,
+  invalidPageRangeParts,
 } from '../js/utils/helpers';
 
 describe('helpers', () => {
@@ -222,6 +223,28 @@ describe('helpers', () => {
     it('should skip non-numeric values', () => {
       const result = parsePageRanges('1,abc,5', totalPages);
       expect(result).toEqual([0, 4]);
+    });
+
+    it('should skip decimal page numbers', () => {
+      expect(parsePageRanges('1.5,3', totalPages)).toEqual([2]);
+    });
+  });
+
+  describe('invalidPageRangeParts', () => {
+    it('is empty when every part is a page of the document', () => {
+      expect(invalidPageRangeParts(' 1 , 3 - 5 , 7 ', 10)).toEqual([]);
+      expect(invalidPageRangeParts('', 10)).toEqual([]);
+    });
+
+    it('names each part that is not a page of the document', () => {
+      expect(invalidPageRangeParts('1-100, 3', 8)).toEqual(['1-100']);
+      expect(invalidPageRangeParts('2,x,4', 8)).toEqual(['x']);
+      expect(invalidPageRangeParts('1.5', 8)).toEqual(['1.5']);
+      expect(invalidPageRangeParts('0, 9-2, 3-', 8)).toEqual([
+        '0',
+        '9-2',
+        '3-',
+      ]);
     });
   });
 });

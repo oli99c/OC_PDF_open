@@ -1,4 +1,10 @@
 {
+  "\"{{file}}\" has {{total}} pages: \"{{parts}}\" is not a page of it.": {
+    "files": [
+      "logic/merge-pdf-page.ts"
+    ],
+    "fileCount": 1
+  },
   "(corrected)": {
     "files": [
       "logic/deskew-pdf-page.ts"
@@ -610,7 +616,7 @@
       "logic/csv-to-pdf-page.ts",
       "logic/email-to-pdf-page.ts"
     ],
-    "fileCount": 18
+    "fileCount": 16
   },
   "An error occurred during conversion. Error: {{message}}": {
     "files": [
@@ -694,7 +700,7 @@
       "logic/protect-pdf-page.ts",
       "logic/remove-restrictions-page.ts"
     ],
-    "fileCount": 4
+    "fileCount": 3
   },
   "An error occurred: {{error}}.": {
     "files": [
@@ -2894,7 +2900,7 @@
       "logic/add-attachments-page.ts",
       "logic/add-blank-page-page.ts"
     ],
-    "fileCount": 90
+    "fileCount": 91
   },
   "Error during execution": {
     "files": [
@@ -3248,12 +3254,6 @@
     ],
     "fileCount": 1
   },
-  "Failed to convert PDF to Excel. {{message}}": {
-    "files": [
-      "logic/pdf-to-excel-page.ts"
-    ],
-    "fileCount": 1
-  },
   "Failed to convert PDF to SVG. {{message}}": {
     "files": [
       "logic/pdf-to-svg-page.ts"
@@ -3443,7 +3443,7 @@
       "logic/add-blank-page-page.ts",
       "logic/add-watermark-page.ts"
     ],
-    "fileCount": 24
+    "fileCount": 25
   },
   "Failed to load PDF for cropping.": {
     "files": [
@@ -4491,7 +4491,7 @@
       "logic/adjust-colors-page.ts",
       "logic/background-color-page.ts"
     ],
-    "fileCount": 24
+    "fileCount": 28
   },
   "Invalid Files": {
     "files": [
@@ -4537,17 +4537,12 @@
     ],
     "fileCount": 1
   },
-  "Invalid Page Order": {
-    "files": [
-      "logic/organize-pdf-page.ts"
-    ],
-    "fileCount": 1
-  },
   "Invalid Pages": {
     "files": [
+      "logic/delete-pages-page.ts",
       "logic/extract-pages-page.ts"
     ],
-    "fileCount": 1
+    "fileCount": 2
   },
   "Invalid Range": {
     "files": [
@@ -5166,6 +5161,12 @@
     ],
     "fileCount": 1
   },
+  "Merged PDF": {
+    "files": [
+      "logic/merge-pdf-page.ts"
+    ],
+    "fileCount": 1
+  },
   "Mermaid Error: {{error}}": {
     "files": [
       "utils/markdown-editor.ts"
@@ -5350,7 +5351,7 @@
       "logic/change-permissions-page.ts",
       "logic/extract-tables-page.ts"
     ],
-    "fileCount": 16
+    "fileCount": 17
   },
   "No Files": {
     "files": [
@@ -5582,6 +5583,12 @@
       "logic/pdf-to-excel-page.ts"
     ],
     "fileCount": 3
+  },
+  "No tool for \"{{term}}\". Try another word, or open \"All tools\" at the top right.": {
+    "files": [
+      "main.ts"
+    ],
+    "fileCount": 1
   },
   "No valid page numbers found.": {
     "files": [
@@ -6568,7 +6575,7 @@
       "logic/delete-pages-page.ts",
       "logic/extract-pages-page.ts"
     ],
-    "fileCount": 9
+    "fileCount": 13
   },
   "Please select a valid PDF file.": {
     "files": [
@@ -6766,7 +6773,7 @@
       "logic/adjust-colors-page.ts",
       "logic/background-color-page.ts"
     ],
-    "fileCount": 20
+    "fileCount": 21
   },
   "Please upload a PDF file.": {
     "files": [
@@ -7016,6 +7023,12 @@
   "Processing file {{n}} of {{length}}...": {
     "files": [
       "logic/pdf-to-svg-page.ts"
+    ],
+    "fileCount": 1
+  },
+  "Processing happens on your computer. Keep this tab open.": {
+    "files": [
+      "ui.ts"
     ],
     "fileCount": 1
   },
@@ -8740,9 +8753,33 @@
     ],
     "fileCount": 1
   },
+  "The conversion engine took too long to start. Close other tabs and try again.": {
+    "files": [
+      "utils/friendly-error.ts"
+    ],
+    "fileCount": 1
+  },
   "The current password you entered is incorrect. Please try again.": {
     "files": [
       "logic/change-permissions-page.ts"
+    ],
+    "fileCount": 1
+  },
+  "The file could not be processed.": {
+    "files": [
+      "utils/friendly-error.ts"
+    ],
+    "fileCount": 1
+  },
+  "The file could not be read: it may be damaged or not a PDF.": {
+    "files": [
+      "utils/friendly-error.ts"
+    ],
+    "fileCount": 1
+  },
+  "The file is empty.": {
+    "files": [
+      "utils/friendly-error.ts"
     ],
     "fileCount": 1
   },
@@ -8789,12 +8826,6 @@
     ],
     "fileCount": 1
   },
-  "The specified page order is incomplete or contains invalid page numbers. Please ensure you provide a new position for every original page.": {
-    "files": [
-      "logic/organize-pdf-page.ts"
-    ],
-    "fileCount": 1
-  },
   "These files are not valid PDFs, so they were not added: {{names}}.": {
     "files": [
       "logic/compress-pdf-page.ts"
@@ -8804,6 +8835,12 @@
   "These files are password protected: {{names}}. Enter their passwords on the file cards, or remove them, then compress again.": {
     "files": [
       "logic/compress-pdf-page.ts"
+    ],
+    "fileCount": 1
+  },
+  "These files could not be opened as PDF and were left out: {{names}}": {
+    "files": [
+      "logic/merge-pdf-page.ts"
     ],
     "fileCount": 1
   },
@@ -8831,6 +8868,12 @@
     ],
     "fileCount": 1
   },
+  "This PDF is protected by a password.": {
+    "files": [
+      "utils/friendly-error.ts"
+    ],
+    "fileCount": 1
+  },
   "This document contains pages with different dimensions:": {
     "files": [
       "logic/page-dimensions-page.ts"
@@ -8848,6 +8891,14 @@
       "logic/edit-pdf-page.ts"
     ],
     "fileCount": 1
+  },
+  "This document has {{total}} pages: \"{{parts}}\" is not a page of it. Enter for example 2-4 or 1, 5, 8.": {
+    "files": [
+      "logic/delete-pages-page.ts",
+      "logic/extract-pages-page.ts",
+      "logic/split-pdf-page.ts"
+    ],
+    "fileCount": 3
   },
   "This feature requires {{name}} to be configured.": {
     "files": [
@@ -9160,7 +9211,7 @@
       "logic/deskew-pdf-page.ts",
       "logic/extract-tables-page.ts"
     ],
-    "fileCount": 17
+    "fileCount": 16
   },
   "Unknown error occurred in worker.": {
     "files": [

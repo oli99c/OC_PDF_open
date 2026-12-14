@@ -532,6 +532,12 @@ footer a {
   opacity: 0.5;
 }
 
+/* « hidden » doit l'emporter sur display:inline-block (bouton d'Organiser
+   visible sans fichier) */
+.btn-gradient.hidden {
+  display: none;
+}
+
 .btn-gradient {
   display: inline-block;
   padding: 0.75rem 2rem;
@@ -2350,4 +2356,17 @@ summary:focus-visible,
 .btn-gradient:focus-visible {
   outline: 3px solid #ffffff !important;
   outline-offset: 3px !important;
+}
+
+/* OCR : boutons de téléchargement au-dessus du texte reconnu (et non sous le pli) */
+#ocr-results:not(.hidden) {
+  display: flex;
+  flex-direction: column;
+}
+#ocr-results > div.grid {
+  order: 1;
+  margin: 0 0 1rem;
+}
+#ocr-results > div.relative {
+  order: 2;
 }

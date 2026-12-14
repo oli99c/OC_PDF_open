@@ -1,3 +1,4 @@
+import { userErrorMessage } from '../utils/friendly-error.js';
 import { showLoader, hideLoader, showAlert } from '../ui.js';
 import { downloadFile, formatBytes } from '../utils/helpers.js';
 import { createIcons, icons } from 'lucide';
@@ -161,10 +162,9 @@ async function convert() {
     );
   } catch (e) {
     console.error(e);
-    const message = e instanceof Error ? e.message : trText('Unknown error');
     showAlert(
       'Error',
-      trText('Failed to convert PDF to Excel. {{message}}', { message })
+      userErrorMessage(e)
     );
   } finally {
     hideLoader();

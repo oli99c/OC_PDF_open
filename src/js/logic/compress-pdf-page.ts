@@ -424,7 +424,7 @@ function describeCompressResult(
   const saved = result.originalSize - result.compressedSize;
   const parts: string[] = [];
   if (saved > 0) {
-    const percent = ((saved / result.originalSize) * 100).toFixed(1);
+    const percent = formatPercent((saved / result.originalSize) * 100);
     parts.push(
       trText(
         'File size reduced from {{originalSize}} to {{compressedSize}} (Saved {{percent}}%).',
@@ -1032,7 +1032,7 @@ onPageReady(() => {
               compressedCount,
               totalOriginalSize: formatBytes(totalOriginalSize),
               totalCompressedSize: formatBytes(totalCompressedSize),
-              value: ((totalSavings / totalOriginalSize) * 100).toFixed(1),
+              value: formatPercent((totalSavings / totalOriginalSize) * 100),
             }
           )
         : trText(
@@ -1250,3 +1250,11 @@ onPageReady(() => {
   applyDefaults();
   createIcons({ icons });
 });
+
+/** 87.04 -> « 87,0 » selon la langue de la page. */
+function formatPercent(value: number): string {
+  return new Intl.NumberFormat(document.documentElement.lang || undefined, {
+    minimumFractionDigits: 1,
+    maximumFractionDigits: 1,
+  }).format(value);
+}

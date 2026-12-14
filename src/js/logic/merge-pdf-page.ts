@@ -1,5 +1,9 @@
 import { showLoader, hideLoader, showAlert } from '../ui.js';
-import { downloadFile, getPDFDocument } from '../utils/helpers.js';
+import {
+  downloadFile,
+  getPDFDocument,
+  invalidPageRangeParts,
+} from '../utils/helpers.js';
 import { state } from '../state.js';
 import { batchDecryptIfNeeded } from '../utils/password-prompt.js';
 import {
@@ -286,6 +290,36 @@ export async function merge() {
     return;
   }
 
+  // plages par fichier : refuser une saisie qui ne désigne pas des pages du fichier
+  if (mergeState.activeMode === 'file') {
+    for (const li of Array.from(
+      document.getElementById('file-list')?.children || []
+    )) {
+      const fileKey = (li as HTMLElement).dataset.fileName;
+      if (!fileKey) continue;
+      const input = document.getElementById(
+        `range-${fileKey.replace(/[^a-zA-Z0-9]/g, '_')}`
+      ) as HTMLInputElement | null;
+      const total = mergeState.pdfDocs[fileKey]?.numPages;
+      if (!input?.value.trim() || !total) continue;
+      const invalid = invalidPageRangeParts(input.value, total);
+      if (invalid.length > 0) {
+        showAlert(
+          t('common.error'),
+          trText(
+            '"{{file}}" has {{total}} pages: "{{parts}}" is not a page of it.',
+            {
+              file: fileKey.replace(/^\d+_/, ''),
+              total,
+              parts: invalid.join(', '),
+            }
+          )
+        );
+        return;
+      }
+    }
+  }
+
   showLoader(t('tools:mergePdf.loader.merging'));
   try {
     const jobs: MergeJob[] = [];
@@ -411,7 +445,12 @@ export async function merge() {
       hideLoader();
       if (e.data.status === 'success') {
         const blob = new Blob([e.data.pdfBytes], { type: 'application/pdf' });
-        downloadFile(blob, 'merged.pdf');
+        // nom daté, ex. « Fusion_2026-12-14.pdf »
+        const d = new Date();
+        const jour = [d.getFullYear(), d.getMonth() + 1, d.getDate()]
+          .map((n) => String(n).padStart(2, '0'))
+          .join('-');
+        downloadFile(blob, `${trText('Merged PDF')}_${jour}.pdf`);
         mergeState.mergeSuccess = true;
         showAlert(
           t('common.success'),
@@ -459,18 +498,42 @@ export async function refreshMergeUI() {
     state.files = await batchDecryptIfNeeded(state.files);
     showLoader(t('tools:mergePdf.loader.loadingDocuments'));
 
-    for (let i = 0; i < state.files.length; i++) {
-      const file = state.files[i];
-      const fileKey = `${i}_${file.name}`;
-
-      const bytes = await file.arrayBuffer();
-      const pdf = await getPDFDocument({ data: bytes.slice(0) }).promise;
-      mergeState.pdfBytes[fileKey] = bytes;
-      mergeState.pdfDocs[fileKey] = pdf;
+    // chaque fichier est chargé à part : un fichier illisible est écarté
+    // (et signalé) sans faire refuser les autres
+    const loaded: { file: File; bytes: ArrayBuffer; pdf: any }[] = [];
+    const rejected: string[] = [];
+    for (const file of state.files as File[]) {
+      try {
+        const bytes = await file.arrayBuffer();
+        const pdf = await getPDFDocument({ data: bytes.slice(0) }).promise;
+        loaded.push({ file, bytes, pdf });
+      } catch (error) {
+        console.error('Error loading PDF:', file.name, error);
+        rejected.push(file.name);
+      }
+    }
+    state.files = loaded.map((l) => l.file);
+    loaded.forEach((l, i) => {
+      const fileKey = `${i}_${l.file.name}`;
+      mergeState.pdfBytes[fileKey] = l.bytes;
+      mergeState.pdfDocs[fileKey] = l.pdf;
+    });
+    if (rejected.length > 0) {
+      hideLoader();
+      showAlert(
+        t('common.error'),
+        trText(
+          'These files could not be opened as PDF and were left out: {{names}}',
+          { names: rejected.join(', ') }
+        )
+      );
     }
 
     if (state.files.length === 0) {
       hideLoader();
+      document.getElementById('file-list')!.textContent = '';
+      document.getElementById('file-controls')?.classList.add('hidden');
+      document.getElementById('merge-options')?.classList.add('hidden');
       return;
     }
   } catch (error) {

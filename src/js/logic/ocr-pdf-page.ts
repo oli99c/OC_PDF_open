@@ -249,11 +249,18 @@ async function handleFileSelect(files: FileList | null) {
       file.type === 'application/pdf' ||
       file.name.toLowerCase().endsWith('.pdf')
     ) {
-      const result = await loadPdfWithPasswordPrompt(file);
-      if (!result) return;
-      result.pdf.destroy();
-      pageState.file = result.file;
-      updateUI();
+      try {
+        const result = await loadPdfWithPasswordPrompt(file);
+        if (!result) return;
+        result.pdf.destroy();
+        pageState.file = result.file;
+        updateUI();
+      } catch (error) {
+        console.error('Error loading PDF:', error);
+        showAlert('Error', 'Failed to load PDF file.');
+      }
+    } else {
+      showAlert('Invalid File', 'Please select a PDF file.');
     }
   }
 }

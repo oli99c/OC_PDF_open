@@ -4,6 +4,7 @@ import {
   formatBytes,
   downloadFile,
   parsePageRanges,
+  invalidPageRangeParts,
 } from '../utils/helpers.js';
 import { loadPdfWithPasswordPrompt } from '../utils/password-prompt.js';
 import { deletePdfPages } from '../utils/pdf-operations.js';
@@ -225,9 +226,14 @@ function updatePreview() {
   ) as HTMLInputElement;
   if (!pagesInput) return;
 
-  deleteState.pagesToDelete = new Set(
-    parsePageRanges(pagesInput.value, deleteState.totalPages).map((i) => i + 1)
-  );
+  // champ vide = aucune page à supprimer (et non « toutes »)
+  deleteState.pagesToDelete = pagesInput.value.trim()
+    ? new Set(
+        parsePageRanges(pagesInput.value, deleteState.totalPages).map(
+          (i) => i + 1
+        )
+      )
+    : new Set();
 
   const container = document.getElementById('delete-pages-preview');
   if (!container) return;
@@ -246,6 +252,24 @@ function updatePreview() {
 }
 
 async function deletePages() {
+  const pagesInput = document.getElementById(
+    'pages-to-delete'
+  ) as HTMLInputElement | null;
+  const invalid = invalidPageRangeParts(
+    pagesInput?.value || '',
+    deleteState.totalPages
+  );
+  if (invalid.length > 0) {
+    showAlert(
+      'Invalid Pages',
+      trText(
+        'This document has {{total}} pages: "{{parts}}" is not a page of it. Enter for example 2-4 or 1, 5, 8.',
+        { total: deleteState.totalPages, parts: invalid.join(', ') }
+      )
+    );
+    return;
+  }
+
   if (deleteState.pagesToDelete.size === 0) {
     showAlert('No Pages', 'Please select pages to delete.');
     return;

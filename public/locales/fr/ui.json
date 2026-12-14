@@ -1648,5 +1648,20 @@
   "One PDF per page (ZIP)": "Un PDF par page (ZIP)",
   "Duplicate": "Dupliquer",
   "e.g., 3,1,4,2": "ex. 3,1,4,2",
-  "Looking for tables without borders, page {{n}} of {{pageCount}}...": "Recherche de tableaux sans bordures, page {{n}} sur {{pageCount}}…"
+  "Looking for tables without borders, page {{n}} of {{pageCount}}...": "Recherche de tableaux sans bordures, page {{n}} sur {{pageCount}}…",
+  "This document has {{total}} pages: \"{{parts}}\" is not a page of it. Enter for example 2-4 or 1, 5, 8.": "Ce document compte {{total}} pages : « {{parts}} » ne correspond à aucune page. Saisissez par exemple 2-4 ou 1, 5, 8.",
+  "\"{{file}}\" has {{total}} pages: \"{{parts}}\" is not a page of it.": "« {{file}} » compte {{total}} pages : « {{parts}} » ne correspond à aucune page.",
+  "These files could not be opened as PDF and were left out: {{names}}": "Ces fichiers ne sont pas des PDF lisibles et ont été écartés : {{names}}",
+  "Merged PDF": "Fusion",
+  "This PDF is protected by a password.": "Ce PDF est protégé par un mot de passe.",
+  "The conversion engine took too long to start. Close other tabs and try again.": "Le moteur de conversion a mis trop de temps à démarrer. Fermez les autres onglets et réessayez.",
+  "The file is empty.": "Le fichier est vide.",
+  "The file could not be read: it may be damaged or not a PDF.": "Le fichier n’a pas pu être lu : il est peut-être endommagé, ou ce n’est pas un PDF.",
+  "The file could not be processed.": "Le fichier n’a pas pu être traité.",
+  "No tool for \"{{term}}\". Try another word, or open \"All tools\" at the top right.": "Aucun outil pour « {{term}} ». Essayez un autre mot, ou ouvrez « Tous les outils » en haut à droite.",
+  "Processing happens on your computer. Keep this tab open.": "Le traitement se fait sur votre poste : gardez cet onglet ouvert.",
+  "e.g. 1-5, 8, 11-13": "ex. 1-5, 8, 11-13",
+  "e.g., 2, 4-6, 9": "ex. 2, 4-6, 9",
+  "Enter the PDF password": "Mot de passe du PDF",
+  "Search for languages...": "Rechercher une langue…"
 }

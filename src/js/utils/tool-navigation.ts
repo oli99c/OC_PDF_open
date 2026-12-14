@@ -106,10 +106,10 @@ export const OUTILS: readonly OutilRapide[] = [
  */
 const MOTS_CLES: Record<string, string> = {
   'edit-pdf':
-    'editer modifier annoter caviarder caviardage noircir masquer anonymiser surligner commenter signer signature texte',
+    'editer modifier annoter caviarder caviardage noircir masquer anonymiser iban rib surligner commenter signer signature texte',
   'merge-pdf': 'fusion combiner assembler joindre regrouper',
   'split-pdf': 'diviser decouper separer couper scission',
-  'compress-pdf': 'reduire alleger taille poids mail email optimiser',
+  'compress-pdf': 'reduire alleger taille poids mail email envoyer portail optimiser',
   'ocr-pdf':
     'reconnaissance texte cherchable rechercher copier scan scanne numerise',
   'organize-pdf': 'organiser ordre reordonner deplacer trier pages dupliquer',
@@ -246,6 +246,7 @@ const SUFFIXES: Record<string, string> = {
   'organize-pdf': '_organise',
   'delete-pages': '_pages-supprimees',
   'extract-pages': '_extrait',
+  'split-pdf': '_scinde',
   'remove-metadata': '_sans-metadonnees',
   'unlock-pdf': '_deverrouille',
 };
@@ -400,7 +401,12 @@ export async function reprendre(
     await effacerReprise();
     return null;
   }
-  if (r.pour !== pour) return null;
+  // l'utilisateur est allé ailleurs que vers l'outil choisi : l'enchaînement
+  // est abandonné, le document n'a pas à rester dans le navigateur
+  if (r.pour !== pour) {
+    await effacerReprise();
+    return null;
+  }
   const f = new File([r.blob], r.nom, { type: r.type });
   if (!(await accepter(f))) return null;
   await effacerReprise();

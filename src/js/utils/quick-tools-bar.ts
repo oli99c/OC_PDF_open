@@ -519,6 +519,10 @@ function noteReprise(nom: string) {
 
 if (courant && outil(courant)) {
   noterUtilisation(stockage, courant);
+  // onglets distinguables : « Compresser un PDF - <marque> »
+  const nomOutil = outil(courant)!.nom;
+  if (!document.title.includes(nomOutil))
+    document.title = `${nomOutil} - ${document.title.split(' - ')[0]}`;
   const zoneNav = document.querySelector(
     'nav[data-simple-nav] .container > div'
   );
@@ -539,3 +543,6 @@ if (courant && outil(courant)) {
     essayer(9);
   });
 }
+
+// Accueil ou autre page : un fichier en attente d'enchaînement est abandonné
+if (!courant || !outil(courant)) void reprendre('');

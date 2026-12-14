@@ -374,6 +374,9 @@ async function handleFiles(files: FileList | File[]) {
           maxDocuments: 10,
         },
         tabBar: 'always',
+        // ouverture lisible : largeur de la fenêtre plutôt que la page entière
+        // 'fit-width' = ZoomMode.FitWidth (valeur littérale : la visionneuse est chargée à la demande)
+        zoom: { defaultZoomLevel: 'fit-width' as never },
         i18n: { defaultLocale: editorLocale(i18next.language) },
       });
 

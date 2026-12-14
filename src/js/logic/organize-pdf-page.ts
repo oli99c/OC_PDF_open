@@ -87,11 +87,15 @@ function applyCustomOrder() {
     return;
   }
 
-  const newOrder = orderString.split(',').map((s) => parseInt(s.trim(), 10));
+  // numéros = positions affichées sur les vignettes (1 à N), entiers stricts
+  const parts = orderString.split(',').map((s) => s.trim());
+  const newOrder = parts.map((s) => (/^\d+$/.test(s) ? Number(s) : NaN));
 
   // Validation
   const currentGridCount = grid.children.length;
-  const validNumbers = newOrder.every((n) => !isNaN(n) && n > 0); // Basic check, will validate against available thumbnails
+  const validNumbers = newOrder.every(
+    (n) => !isNaN(n) && n > 0 && n <= currentGridCount
+  );
   if (!validNumbers) {
     showAlert('Invalid Page Numbers', `Please enter positive numbers.`);
     return;
@@ -117,42 +121,16 @@ function applyCustomOrder() {
     return;
   }
 
+  // les numéros désignent les vignettes dans l'ordre affiché (après
+  // suppressions ou duplications éventuelles)
   const currentThumbnails = Array.from(grid.children) as HTMLElement[];
-  const reorderedThumbnails: HTMLElement[] = [];
-  const foundIndices = new Set();
-
-  for (const pageNum of newOrder) {
-    const originalIndexToFind = pageNum - 1; // pageNum is 1-based, originalPageIndex is 0-based
-    const foundThumbnail = currentThumbnails.find(
-      (thumb) =>
-        thumb.dataset.originalPageIndex === originalIndexToFind.toString()
-    );
-
-    if (foundThumbnail) {
-      reorderedThumbnails.push(foundThumbnail);
-      foundIndices.add(originalIndexToFind.toString());
-    }
-  }
-
-  const allOriginalIndicesPresent = currentThumbnails.every((thumb) =>
-    foundIndices.has(thumb.dataset.originalPageIndex)
-  );
-
-  if (
-    reorderedThumbnails.length !== currentGridCount ||
-    !allOriginalIndicesPresent
-  ) {
-    showAlert(
-      'Invalid Page Order',
-      'The specified page order is incomplete or contains invalid page numbers. Please ensure you provide a new position for every original page.'
-    );
-    return;
-  }
+  const reorderedThumbnails = newOrder.map((n) => currentThumbnails[n - 1]);
 
   // Clear the grid and append the reordered thumbnails
   grid.innerHTML = '';
   reorderedThumbnails.forEach((thumb) => grid.appendChild(thumb));
 
+  renumberPages();
   initializeSortable(); // Re-initialize sortable on the new order
 
   showAlert('Success', 'Pages have been reordered.', 'success');
@@ -367,24 +345,28 @@ function initializeSortable() {
 }
 
 async function saveChanges() {
+  if (!organizeState.pdfDoc) {
+    showAlert('No File', 'Please upload a PDF file first.');
+    return;
+  }
+  const grid = document.getElementById('page-grid');
+  if (!grid) return;
+
+  const finalPageElements = grid.querySelectorAll('.page-thumbnail');
+  const finalIndices = Array.from(finalPageElements)
+    .map((el) =>
+      parseInt((el as HTMLElement).dataset.originalPageIndex || '', 10)
+    )
+    .filter((index) => !isNaN(index) && index >= 0);
+
+  if (finalIndices.length === 0) {
+    showAlert('Error', 'No valid pages to save.');
+    return;
+  }
+
   showLoader('Building new PDF...');
 
   try {
-    const grid = document.getElementById('page-grid');
-    if (!grid) return;
-
-    const finalPageElements = grid.querySelectorAll('.page-thumbnail');
-    const finalIndices = Array.from(finalPageElements)
-      .map((el) =>
-        parseInt((el as HTMLElement).dataset.originalPageIndex || '', 10)
-      )
-      .filter((index) => !isNaN(index) && index >= 0);
-
-    if (finalIndices.length === 0) {
-      showAlert('Error', 'No valid pages to save.');
-      return;
-    }
-
     const newPdf = await PDFDocument.create();
     const copiedPages = await newPdf.copyPages(
       organizeState.pdfDoc,

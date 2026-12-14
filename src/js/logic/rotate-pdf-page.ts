@@ -281,6 +281,8 @@ function handleFileSelect(files: FileList | null) {
     ) {
       pageState.file = file;
       updateUI();
+    } else {
+      showAlert('Invalid File', 'Please select a PDF file.');
     }
   }
 }

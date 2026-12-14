@@ -96,6 +96,8 @@ function handleFileSelect(files: FileList | null) {
     if (pdfFiles.length > 0) {
       pageState.files.push(...pdfFiles);
       updateUI();
+    } else {
+      showAlert('Invalid File', 'Please select a PDF file.');
     }
   }
 }
@@ -212,7 +214,11 @@ async function decryptPdf() {
     console.error('Error during PDF decryption:', error);
 
     const errorMessage = error instanceof Error ? error.message : '';
-    if (errorMessage === 'INVALID_PASSWORD') {
+    // messages des moteurs (CoherentPDF, PyMuPDF) : jamais affichés bruts
+    if (
+      errorMessage === 'INVALID_PASSWORD' ||
+      /decrypt|owner|password|mot de passe/i.test(errorMessage)
+    ) {
       showAlert(
         'Incorrect Password',
         'The password you entered is incorrect. Please try again.'
@@ -228,13 +234,7 @@ async function decryptPdf() {
     } else {
       showAlert(
         'Decryption Failed',
-        trText('An error occurred: {{error}}', {
-          error:
-            errorMessage ||
-            trText(
-              'The password you entered is wrong or the file is corrupted.'
-            ),
-        })
+        'The password you entered is wrong or the file is corrupted.'
       );
     }
   } finally {
