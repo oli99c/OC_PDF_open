@@ -184,9 +184,6 @@ const holdChange = (event: Event) => {
 };
 
 const replayEarlyFiles = (): void => {
-  window.removeEventListener('dragover', holdDrop);
-  window.removeEventListener('drop', holdDrop);
-  window.removeEventListener('change', holdChange, true);
   const dropped = earlyFiles;
   const changed = earlyInputChange;
   earlyFiles = null;
@@ -234,12 +231,21 @@ export const onPageReady = (callback: () => void | Promise<void>): void => {
     window.addEventListener('change', holdChange, true);
   }
   pendingReady++;
-  void Promise.all([domReady(), i18nReady]).then(async () => {
+  void Promise.all([domReady(), i18nReady]).then(() => {
+    // La page est prête : on cesse de retenir dépôts et choix de fichier dès
+    // maintenant. Attendre la fin des initialisations (certaines chargent un
+    // moteur pendant de longues secondes) ferait rejouer un fichier choisi
+    // entre-temps, et l'outil le traiterait deux fois.
+    window.removeEventListener('dragover', holdDrop);
+    window.removeEventListener('drop', holdDrop);
+    window.removeEventListener('change', holdChange, true);
     try {
-      await callback();
+      return callback();
     } finally {
       pendingReady--;
-      if (pendingReady === 0) replayEarlyFiles();
+      // les outils branchent leurs écouteurs dans la partie synchrone de
+      // leur initialisation : le fichier retenu leur est remis juste après
+      if (pendingReady === 0) setTimeout(replayEarlyFiles, 0);
     }
   });
 };

@@ -57,6 +57,28 @@ describe('onPageReady file drops', () => {
     await vi.waitFor(() => expect(received).toEqual(['facture.pdf']));
   });
 
+  it('does not hand over again a file chosen while a slow initialization runs', async () => {
+    document.body.innerHTML = '<input id="file-input" type="file">';
+    const change = vi.fn();
+    let finishInit = () => {};
+    let listening = false;
+    onPageReady(async () => {
+      document.getElementById('file-input')!.addEventListener('change', change);
+      listening = true;
+      // moteur long à charger (LibreOffice…)
+      await new Promise<void>((r) => (finishInit = r));
+    });
+    await vi.waitFor(() => expect(listening).toBe(true));
+    const input = document.getElementById('file-input')!;
+    Object.defineProperty(input, 'files', {
+      value: [new File(['%PDF-1.4'], 'note.docx')],
+    });
+    input.dispatchEvent(new Event('change', { bubbles: true }));
+    finishInit();
+    await new Promise((r) => setTimeout(r, 20));
+    expect(change).toHaveBeenCalledTimes(1);
+  });
+
   it('does nothing after ready when no file was dropped early', async () => {
     document.body.innerHTML = '<input id="file-input" type="file">';
     const change = vi.fn();
