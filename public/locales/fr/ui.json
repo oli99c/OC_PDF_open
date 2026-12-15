@@ -1663,5 +1663,6 @@
   "e.g. 1-5, 8, 11-13": "ex. 1-5, 8, 11-13",
   "e.g., 2, 4-6, 9": "ex. 2, 4-6, 9",
   "Enter the PDF password": "Mot de passe du PDF",
-  "Search for languages...": "Rechercher une langue…"
+  "Search for languages...": "Rechercher une langue…",
+  "The conversion engine is not responding, trying again ({{n}}/{{max}})...": "Le moteur de conversion ne répond pas, nouvel essai ({{n}}/{{max}})…"
 }

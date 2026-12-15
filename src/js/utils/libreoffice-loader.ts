@@ -23,6 +23,32 @@ export type ProgressCallback = (progress: LoadProgress) => void;
 // Singleton for converter instance
 let converterInstance: LibreOfficeConverter | null = null;
 
+/** Démarrage du moteur sans aucune progression pendant ce délai = calé. */
+const STALL_MS = 30_000;
+const MAX_ATTEMPTS = 3;
+
+/** Arrête un moteur calé sans attendre indéfiniment sa réponse. */
+async function stopQuietly(converter: WorkerBrowserConverter | null) {
+  if (!converter) return;
+  try {
+    await Promise.race([
+      converter.destroy(),
+      new Promise((r) => setTimeout(r, 3000)),
+    ]);
+  } catch {
+    /* moteur déjà hors service */
+  }
+  // destroy() attend une réponse du moteur avant de terminer son worker : un
+  // moteur calé ne répond pas, on termine le worker nous-mêmes.
+  const inner = converter as unknown as { worker?: Worker | null };
+  try {
+    inner.worker?.terminate();
+  } catch {
+    /* déjà terminé */
+  }
+  inner.worker = null;
+}
+
 const GZIP_MAGIC_FIRST = 0x1f;
 const GZIP_MAGIC_SECOND = 0x8b;
 
@@ -93,39 +119,74 @@ export class LibreOfficeConverter {
         ),
       ]);
 
-      this.converter = new WorkerBrowserConverter({
-        sofficeJs: `${this.basePath}soffice.js`,
-        sofficeWasm: sofficeWasmUrl,
-        sofficeData: sofficeDataUrl,
-        sofficeWorkerJs: `${this.basePath}soffice.worker.js`,
-        browserWorkerJs: `${this.basePath}browser.worker.global.js`,
-        verbose: false,
-        onProgress: (info: {
-          phase: string;
-          percent: number;
-          message: string;
-        }) => {
-          if (progressCallback && !this.initialized) {
-            const simplifiedMessage = trText(
-              'Loading conversion engine ({{percent}}%)...',
-              { percent: Math.round(info.percent) }
-            );
-            progressCallback({
-              phase: info.phase as LoadProgress['phase'],
-              percent: info.percent,
-              message: simplifiedMessage,
-            });
-          }
-        },
-        onReady: () => {
-          console.log('[LibreOffice] Ready!');
-        },
-        onError: (error: Error) => {
-          console.error('[LibreOffice] Error:', error);
-        },
-      });
+      // Le moteur cale parfois pendant son démarrage (vu en recette : environ
+      // une fois sur trois, figé à 69 %, sans erreur). Sans progression
+      // pendant STALL_MS, on le détruit et on le relance, jusqu'à MAX_ATTEMPTS.
+      for (let attempt = 1; ; attempt++) {
+        let lastActivity = Date.now();
+        this.converter = new WorkerBrowserConverter({
+          sofficeJs: `${this.basePath}soffice.js`,
+          sofficeWasm: sofficeWasmUrl,
+          sofficeData: sofficeDataUrl,
+          sofficeWorkerJs: `${this.basePath}soffice.worker.js`,
+          browserWorkerJs: `${this.basePath}browser.worker.global.js`,
+          verbose: false,
+          onProgress: (info: {
+            phase: string;
+            percent: number;
+            message: string;
+          }) => {
+            lastActivity = Date.now();
+            if (progressCallback && !this.initialized) {
+              const simplifiedMessage = trText(
+                'Loading conversion engine ({{percent}}%)...',
+                { percent: Math.round(info.percent) }
+              );
+              progressCallback({
+                phase: info.phase as LoadProgress['phase'],
+                percent: info.percent,
+                message: simplifiedMessage,
+              });
+            }
+          },
+          onReady: () => {
+            console.log('[LibreOffice] Ready!');
+          },
+          onError: (error: Error) => {
+            console.error('[LibreOffice] Error:', error);
+          },
+        });
 
-      await this.converter.initialize();
+        let watchdog: ReturnType<typeof setInterval> | undefined;
+        const stalled = new Promise<'stalled'>((resolve) => {
+          watchdog = setInterval(() => {
+            if (Date.now() - lastActivity > STALL_MS) resolve('stalled');
+          }, 1000);
+        });
+        try {
+          const outcome = await Promise.race([
+            this.converter.initialize().then(() => 'ready' as const),
+            stalled,
+          ]);
+          if (outcome === 'ready') break;
+        } finally {
+          clearInterval(watchdog);
+        }
+
+        console.warn(`[LibreOffice] Engine stalled (attempt ${attempt})`);
+        await stopQuietly(this.converter);
+        this.converter = null;
+        if (attempt >= MAX_ATTEMPTS)
+          throw new Error('WASM initialization timeout');
+        progressCallback?.({
+          phase: 'loading',
+          percent: 0,
+          message: trText(
+            'The conversion engine is not responding, trying again ({{n}}/{{max}})...',
+            { n: attempt + 1, max: MAX_ATTEMPTS }
+          ),
+        });
+      }
       this.initialized = true;
 
       // Call completion message
