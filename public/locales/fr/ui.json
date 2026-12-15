@@ -1664,5 +1664,6 @@
   "e.g., 2, 4-6, 9": "ex. 2, 4-6, 9",
   "Enter the PDF password": "Mot de passe du PDF",
   "Search for languages...": "Rechercher une langue…",
-  "The conversion engine is not responding, trying again ({{n}}/{{max}})...": "Le moteur de conversion ne répond pas, nouvel essai ({{n}}/{{max}})…"
+  "The conversion engine is not responding, trying again ({{n}}/{{max}})...": "Le moteur de conversion ne répond pas, nouvel essai ({{n}}/{{max}})…",
+  "The conversion did not finish even after restarting the engine. Close other tabs and try again.": "La conversion n’a pas abouti, même après redémarrage du moteur. Fermez les autres onglets et réessayez."
 }

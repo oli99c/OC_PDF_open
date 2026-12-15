@@ -1,8 +1,13 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 
-// Moteur simulé : le 1er démarrage cale (aucune progression, jamais prêt),
-// les suivants réussissent.
-const engines = vi.hoisted(() => ({ created: 0, terminated: 0 }));
+// Moteur simulé : selon le scénario, le 1er démarrage ou la 1re conversion
+// cale (aucune réponse) ; les moteurs suivants fonctionnent.
+const engines = vi.hoisted(() => ({
+  created: 0,
+  terminated: 0,
+  stallStartOf: 0,
+  stallConvertOf: 0,
+}));
 
 vi.mock('@matbee/libreoffice-converter/browser', () => ({
   WorkerBrowserConverter: class {
@@ -11,8 +16,15 @@ vi.mock('@matbee/libreoffice-converter/browser', () => ({
     constructor(private opts: { onProgress?: (i: unknown) => void }) {}
     initialize() {
       this.opts.onProgress?.({ phase: 'loading', percent: 69, message: '' });
-      if (this.n === 1) return new Promise<void>(() => {});
+      if (this.n === engines.stallStartOf) return new Promise<void>(() => {});
       return Promise.resolve();
+    }
+    convert() {
+      if (this.n === engines.stallConvertOf) return new Promise(() => {});
+      return Promise.resolve({
+        data: new Uint8Array([37, 80, 68, 70]),
+        mimeType: 'application/pdf',
+      });
     }
     destroy() {
       return new Promise<void>(() => {}); // ne répond pas non plus
@@ -20,11 +32,15 @@ vi.mock('@matbee/libreoffice-converter/browser', () => ({
   },
 }));
 
-describe('LibreOffice engine start', () => {
+describe('LibreOffice engine watchdog', () => {
   beforeEach(() => {
     vi.useFakeTimers();
-    engines.created = 0;
-    engines.terminated = 0;
+    Object.assign(engines, {
+      created: 0,
+      terminated: 0,
+      stallStartOf: 0,
+      stallConvertOf: 0,
+    });
     globalThis.fetch = vi.fn(
       async () => new Response(new Uint8Array([1, 2]))
     ) as never;
@@ -33,6 +49,7 @@ describe('LibreOffice engine start', () => {
   afterEach(() => vi.useRealTimers());
 
   it('restarts an engine that stalls during start-up', async () => {
+    engines.stallStartOf = 1;
     const { LibreOfficeConverter } =
       await import('../js/utils/libreoffice-loader');
     const messages: string[] = [];
@@ -45,5 +62,19 @@ describe('LibreOffice engine start', () => {
     // le worker calé est bien arrêté, même si destroy() ne répond pas
     expect(engines.terminated).toBe(1);
     expect(messages.some((m) => /2\/4/.test(m))).toBe(true);
+  });
+
+  it('restarts the engine and converts again when a conversion hangs', async () => {
+    engines.stallConvertOf = 1;
+    const { LibreOfficeConverter } =
+      await import('../js/utils/libreoffice-loader');
+    const c = new LibreOfficeConverter('/lo/');
+    await c.initialize();
+    const pdf = c.convertToPdf(new File(['x'], 'balance.xlsx'));
+    await vi.advanceTimersByTimeAsync(120_000);
+    const blob = await pdf;
+    expect(blob.type).toBe('application/pdf');
+    expect(engines.created).toBe(2);
+    expect(engines.terminated).toBe(1);
   });
 });

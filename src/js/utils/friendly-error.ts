@@ -8,6 +8,10 @@ export function userErrorMessage(error: unknown): string {
   const raw = error instanceof Error ? error.message : String(error ?? '');
   if (/password|encrypt/i.test(raw))
     return trText('This PDF is protected by a password.');
+  if (/conversion timeout/i.test(raw))
+    return trText(
+      'The conversion did not finish even after restarting the engine. Close other tabs and try again.'
+    );
   if (/timeout/i.test(raw))
     return trText(
       'The conversion engine took too long to start. Close other tabs and try again.'

@@ -8753,6 +8753,12 @@
     ],
     "fileCount": 1
   },
+  "The conversion did not finish even after restarting the engine. Close other tabs and try again.": {
+    "files": [
+      "utils/friendly-error.ts"
+    ],
+    "fileCount": 1
+  },
   "The conversion engine is not responding, trying again ({{n}}/{{max}})...": {
     "files": [
       "utils/libreoffice-loader.ts"

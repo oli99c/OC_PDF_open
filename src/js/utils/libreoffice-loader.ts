@@ -26,6 +26,10 @@ let converterInstance: LibreOfficeConverter | null = null;
 /** Démarrage du moteur sans aucune progression pendant ce délai = calé. */
 const STALL_MS = 20_000;
 const MAX_ATTEMPTS = 4;
+/** Conversion sans réponse au-delà de 60 s + 30 s par Mo = bloquée. */
+const CONVERT_BASE_MS = 60_000;
+const CONVERT_PER_MB_MS = 30_000;
+const MAX_CONVERT_ATTEMPTS = 3;
 
 /** Arrête un moteur calé sans attendre indéfiniment sa réponse. */
 async function stopQuietly(converter: WorkerBrowserConverter | null) {
@@ -230,14 +234,39 @@ export class LibreOfficeConverter {
       const ext = file.name.split('.').pop()?.toLowerCase() || '';
       console.log(`[LibreOffice] Detected format from extension: ${ext}`);
 
-      const result = await this.converter.convert(
-        uint8Array,
-        {
-          outputFormat: 'pdf',
-          inputFormat: ext as InputFormat,
-        },
-        file.name
-      );
+      // La conversion peut aussi rester sans réponse (vu en recette). Passé
+      // un délai proportionné à la taille, le moteur est redémarré et la
+      // conversion relancée.
+      const limitMs =
+        CONVERT_BASE_MS + (uint8Array.length / 1_048_576) * CONVERT_PER_MB_MS;
+      let result: Awaited<ReturnType<WorkerBrowserConverter['convert']>>;
+      for (let attempt = 1; ; attempt++) {
+        let timer: ReturnType<typeof setTimeout> | undefined;
+        const outcome = await Promise.race([
+          this.converter!.convert(
+            uint8Array.slice(),
+            {
+              outputFormat: 'pdf',
+              inputFormat: ext as InputFormat,
+            },
+            file.name
+          ),
+          new Promise<'timeout'>((r) => {
+            timer = setTimeout(() => r('timeout'), limitMs);
+          }),
+        ]).finally(() => clearTimeout(timer));
+        if (outcome !== 'timeout') {
+          result = outcome;
+          break;
+        }
+        console.warn(`[LibreOffice] Conversion stalled (attempt ${attempt})`);
+        await stopQuietly(this.converter);
+        this.converter = null;
+        this.initialized = false;
+        if (attempt >= MAX_CONVERT_ATTEMPTS)
+          throw new Error('Conversion timeout');
+        await this.initialize();
+      }
 
       const duration = Date.now() - startTime;
       console.log(
