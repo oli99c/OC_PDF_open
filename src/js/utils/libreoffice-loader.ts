@@ -24,8 +24,8 @@ export type ProgressCallback = (progress: LoadProgress) => void;
 let converterInstance: LibreOfficeConverter | null = null;
 
 /** Démarrage du moteur sans aucune progression pendant ce délai = calé. */
-const STALL_MS = 30_000;
-const MAX_ATTEMPTS = 3;
+const STALL_MS = 20_000;
+const MAX_ATTEMPTS = 4;
 
 /** Arrête un moteur calé sans attendre indéfiniment sa réponse. */
 async function stopQuietly(converter: WorkerBrowserConverter | null) {

@@ -44,6 +44,6 @@ describe('LibreOffice engine start', () => {
     expect(engines.created).toBe(2);
     // le worker calé est bien arrêté, même si destroy() ne répond pas
     expect(engines.terminated).toBe(1);
-    expect(messages.some((m) => /2\/3/.test(m))).toBe(true);
+    expect(messages.some((m) => /2\/4/.test(m))).toBe(true);
   });
 });
