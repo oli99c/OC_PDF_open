@@ -484,8 +484,9 @@ async function handleFiles(files: FileList | File[]) {
         },
         tabBar: 'always',
         // ouverture lisible : largeur de la fenêtre plutôt que la page entière
-        // 'fit-width' = ZoomMode.FitWidth (valeur littérale : la visionneuse est chargée à la demande)
-        zoom: { defaultZoomLevel: 'fit-width' as never },
+        // ouverture à 100 % : lisible en 1366 comme en 1920 (ajuster à la
+        // largeur zoomait à 250 % sur grand écran, ajuster à la page à 56 %)
+        zoom: { defaultZoomLevel: 1 },
         i18n: { defaultLocale: editorLocale(i18next.language) },
       });
 
