@@ -5,6 +5,12 @@
     ],
     "fileCount": 1
   },
+  "\"{{text}}\" was not found in this document.": {
+    "files": [
+      "logic/edit-pdf-page.ts"
+    ],
+    "fileCount": 1
+  },
   "(corrected)": {
     "files": [
       "logic/deskew-pdf-page.ts"
@@ -3944,6 +3950,18 @@
     ],
     "fileCount": 1
   },
+  "For an email (under 5 MB)": {
+    "files": [
+      "logic/compress-pdf-page.ts"
+    ],
+    "fileCount": 1
+  },
+  "For an upload portal (under 2 MB)": {
+    "files": [
+      "logic/compress-pdf-page.ts"
+    ],
+    "fileCount": 1
+  },
   "For image-only PDFs such as scans. Skipped when the document has selectable text, unless Override content protection is on.": {
     "files": [
       "logic/compress-pdf-page.ts"
@@ -4221,6 +4239,12 @@
   "Hide Border": {
     "files": [
       "logic/form-creator.ts"
+    ],
+    "fileCount": 1
+  },
+  "Hide a text everywhere:": {
+    "files": [
+      "logic/edit-pdf-page.ts"
     ],
     "fileCount": 1
   },
@@ -5110,6 +5134,12 @@
   "Margins": {
     "files": [
       "workflow/nodes/n-up-node.ts"
+    ],
+    "fileCount": 1
+  },
+  "Mark for redaction": {
+    "files": [
+      "logic/edit-pdf-page.ts"
     ],
     "fileCount": 1
   },
@@ -6428,6 +6458,12 @@
   "Password required for encrypted private key": {
     "files": [
       "logic/digital-sign-pdf.ts"
+    ],
+    "fileCount": 1
+  },
+  "Paste the IBAN, name or e-mail to hide": {
+    "files": [
+      "logic/edit-pdf-page.ts"
     ],
     "fileCount": 1
   },
@@ -7910,9 +7946,21 @@
     ],
     "fileCount": 1
   },
+  "Search is not available in this document.": {
+    "files": [
+      "logic/edit-pdf-page.ts"
+    ],
+    "fileCount": 1
+  },
   "Search languages...": {
     "files": [
       "logic/pdf-workflow-page.ts"
+    ],
+    "fileCount": 1
+  },
+  "Searching...": {
+    "files": [
+      "logic/edit-pdf-page.ts"
     ],
     "fileCount": 1
   },
@@ -9884,6 +9932,12 @@
   "{{count}} nodes": {
     "files": [
       "logic/pdf-workflow-page.ts"
+    ],
+    "fileCount": 1
+  },
+  "{{count}} occurrence(s) marked in red. Check them, then apply in the Redact tab.": {
+    "files": [
+      "logic/edit-pdf-page.ts"
     ],
     "fileCount": 1
   },

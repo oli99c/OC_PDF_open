@@ -231,6 +231,115 @@ let isViewerInitialized = false;
 let currentFileName = 'document.pdf';
 const fileEntryMap = new Map<string, HTMLElement>();
 
+interface SearchHit {
+  pageIndex: number;
+  rects: {
+    origin: { x: number; y: number };
+    size: { width: number; height: number };
+  }[];
+}
+interface EditorRegistry {
+  getPlugin(id: string): { provides(): unknown } | null;
+}
+
+/**
+ * Barre « Masquer un texte partout » sous l'éditeur : recherche le texte
+ * collé (IBAN, nom, e-mail) dans toutes les pages et marque chaque occurrence
+ * pour caviardage. L'utilisateur vérifie les marques puis les applique.
+ */
+function installTextRedactionBar(
+  wrapper: HTMLElement,
+  downloadBtn: HTMLElement,
+  registry: EditorRegistry
+) {
+  if (document.getElementById('redact-text-bar')) return;
+  const row = document.createElement('div');
+  row.id = 'editor-actions';
+  const form = document.createElement('form');
+  form.id = 'redact-text-bar';
+  const label = document.createElement('label');
+  label.htmlFor = 'redact-text-input';
+  label.textContent = trText('Hide a text everywhere:');
+  const input = document.createElement('input');
+  input.id = 'redact-text-input';
+  input.type = 'text';
+  input.autocomplete = 'off';
+  input.placeholder = trText('Paste the IBAN, name or e-mail to hide');
+  const submit = document.createElement('button');
+  submit.type = 'submit';
+  submit.textContent = trText('Mark for redaction');
+  const status = document.createElement('span');
+  status.id = 'redact-text-status';
+  status.setAttribute('role', 'status');
+  form.append(label, input, submit, status);
+  row.append(form);
+  downloadBtn.before(row);
+  row.append(downloadBtn);
+
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const query = input.value.trim();
+    if (!query) return;
+    const search = registry.getPlugin('search')?.provides() as
+      | {
+          searchAllPages(q: string): {
+            toPromise(): Promise<{ results: SearchHit[] }>;
+          };
+        }
+      | undefined;
+    const redaction = registry.getPlugin('redaction')?.provides() as
+      | { addPending(items: unknown[]): void }
+      | undefined;
+    if (!search || !redaction) {
+      status.textContent = trText('Search is not available in this document.');
+      return;
+    }
+    status.textContent = trText('Searching...');
+    try {
+      const { results } = await search.searchAllPages(query).toPromise();
+      const items = results
+        .filter((hit) => hit.rects.length > 0)
+        .map((hit) => {
+          const x0 = Math.min(...hit.rects.map((r) => r.origin.x));
+          const y0 = Math.min(...hit.rects.map((r) => r.origin.y));
+          const x1 = Math.max(
+            ...hit.rects.map((r) => r.origin.x + r.size.width)
+          );
+          const y1 = Math.max(
+            ...hit.rects.map((r) => r.origin.y + r.size.height)
+          );
+          return {
+            id: crypto.randomUUID(),
+            kind: 'text',
+            page: hit.pageIndex,
+            rect: {
+              origin: { x: x0, y: y0 },
+              size: { width: x1 - x0, height: y1 - y0 },
+            },
+            rects: hit.rects,
+          };
+        });
+      if (items.length === 0) {
+        status.textContent = trText(
+          '"{{text}}" was not found in this document.',
+          {
+            text: query,
+          }
+        );
+        return;
+      }
+      redaction.addPending(items);
+      status.textContent = trText(
+        '{{count}} occurrence(s) marked in red. Check them, then apply in the Redact tab.',
+        { count: items.length }
+      );
+    } catch (error) {
+      console.error('Text redaction search failed:', error);
+      status.textContent = trText('Search is not available in this document.');
+    }
+  });
+}
+
 // un PDF ouvert occupe toute la fenêtre (titre, zone de dépôt,
 // liste des fichiers, barre et pied masqués ; voir styles.css).
 const WORKSPACE_CLASS = 'ap-espace';
@@ -466,6 +575,7 @@ async function handleFiles(files: FileList | File[]) {
         pdfWrapper.appendChild(downloadBtn);
       }
       downloadBtn.classList.remove('hidden');
+      installTextRedactionBar(pdfWrapper, downloadBtn, registry);
 
       const downloadEditedPdf = async () => {
         try {

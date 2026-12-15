@@ -346,10 +346,20 @@ const init = async () => {
       setStoredItem('collapsedCategories', JSON.stringify(collapsedCategories));
     }
 
+    // Mode épuré : chaque outil n'apparaît qu'une fois sur l'accueil (dans la
+    // première catégorie qui le cite, « Outils populaires » d'abord), au lieu
+    // d'être répété dans plusieurs catégories.
+    const shownOnce = new Set<string>();
     const filteredCategories = categories
       .map((category) => ({
         ...category,
-        tools: category.tools.filter((tool) => !isToolDisabled(tool.id)),
+        tools: category.tools.filter((tool) => {
+          if (isToolDisabled(tool.id)) return false;
+          if (!__SIMPLE_MODE__) return true;
+          if (shownOnce.has(tool.id)) return false;
+          shownOnce.add(tool.id);
+          return true;
+        }),
       }))
       .filter((category) => category.tools.length > 0);
 

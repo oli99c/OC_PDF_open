@@ -50,11 +50,11 @@
   },
   "compressPdf": {
     "name": "Compresser un PDF",
-    "subtitle": "Réduire la taille du fichier PDF."
+    "subtitle": "Réduire la taille du PDF, par exemple pour l’envoyer par mail."
   },
   "pdfEditor": {
     "name": "Éditeur PDF",
-    "subtitle": "Annoter, surligner, masquer, commenter, ajouter des formes ou images, rechercher et afficher des PDF."
+    "subtitle": "Caviarder (masquer un IBAN), annoter, surligner, commenter et signer."
   },
   "editPdfText": {
     "name": "Modifier le texte d'un PDF",
@@ -191,12 +191,12 @@
     "subtitle": "Enregistrer une sélection de pages dans de nouveaux fichiers."
   },
   "duplicateOrganize": {
-    "name": "Dupliquer et organiser",
-    "subtitle": "Dupliquer, réorganiser et supprimer des pages.",
+    "name": "Réorganiser les pages",
+    "subtitle": "Changer l’ordre des pages par glisser-déposer, en dupliquer ou en retirer.",
     "saveChanges": "Enregistrer les modifications"
   },
   "deletePages": {
-    "name": "Supprimer des pages",
+    "name": "Retirer des pages",
     "subtitle": "Retirer des pages spécifiques du document."
   },
   "editBookmarks": {
@@ -575,8 +575,8 @@
     }
   },
   "ocrPdf": {
-    "name": "OCR PDF",
-    "subtitle": "Rendre un PDF consultable et copiable.",
+    "name": "Rendre un scan consultable (OCR)",
+    "subtitle": "Reconnaître le texte d’un PDF scanné pour y chercher et le copier.",
     "languagesInDocument": "Langues dans le document",
     "searchLanguagesPlaceholder": "Rechercher des langues…",
     "selectedLabel": "Sélectionné :",
@@ -816,8 +816,8 @@
     "subtitle": "Rendre les champs de formulaire et annotations non modifiables."
   },
   "removeMetadata": {
-    "name": "Supprimer les métadonnées",
-    "subtitle": "Effacer les données cachées du PDF."
+    "name": "Effacer les infos cachées",
+    "subtitle": "Retirer l’auteur, le logiciel et les autres propriétés du fichier."
   },
   "changePermissions": {
     "name": "Modifier les autorisations",

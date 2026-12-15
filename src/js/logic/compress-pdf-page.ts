@@ -603,6 +603,33 @@ onPageReady(() => {
   );
   const hyperOptionsRoot = document.getElementById('hyper-options');
 
+  // Réglages d'usage : une taille cible en un clic (pièce jointe, portail)
+  if (targetSizeInput && targetSizeUnit) {
+    const presets = document.createElement('div');
+    presets.className = 'flex flex-wrap gap-2 mb-2';
+    presets.id = 'target-size-presets';
+    const presetList: [string, number][] = [
+      [trText('For an email (under 5 MB)'), 5],
+      [trText('For an upload portal (under 2 MB)'), 2],
+    ];
+    for (const [label, mb] of presetList) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className =
+        'text-sm px-3 py-1.5 rounded-md border border-gray-600 bg-gray-700 text-gray-100 hover:bg-gray-600';
+      b.textContent = label;
+      b.addEventListener('click', () => {
+        targetSizeUnit.value = 'mb';
+        targetSizeUnit.dispatchEvent(new Event('change', { bubbles: true }));
+        targetSizeInput.value = String(mb);
+        targetSizeInput.dispatchEvent(new Event('input', { bubbles: true }));
+        targetSizeInput.dispatchEvent(new Event('change', { bubbles: true }));
+      });
+      presets.append(b);
+    }
+    targetSizeInput.closest('.flex')?.before(presets);
+  }
+
   const defaultTargetUnit =
     targetSizeUnit?.dataset.defaultUnit === 'kb' ? 'kb' : 'mb';
   let options: HyperCompressOptions = normalizeHyperOptions(

@@ -28,13 +28,13 @@ export const OUTILS: readonly OutilRapide[] = [
   },
   {
     id: 'ocr-pdf',
-    nom: 'OCR PDF',
+    nom: 'Rendre un scan consultable (OCR)',
     icone: 'ph-barcode',
     entreePdf: true,
   },
   {
     id: 'organize-pdf',
-    nom: 'Dupliquer et organiser',
+    nom: 'Réorganiser les pages',
     icone: 'ph-files',
     entreePdf: true,
   },
@@ -46,7 +46,7 @@ export const OUTILS: readonly OutilRapide[] = [
   },
   {
     id: 'delete-pages',
-    nom: 'Supprimer des pages',
+    nom: 'Retirer des pages',
     icone: 'ph-trash',
     entreePdf: true,
   },
@@ -64,7 +64,7 @@ export const OUTILS: readonly OutilRapide[] = [
   },
   {
     id: 'remove-metadata',
-    nom: 'Supprimer les métadonnées',
+    nom: 'Effacer les infos cachées',
     icone: 'ph-file-x',
     entreePdf: true,
   },

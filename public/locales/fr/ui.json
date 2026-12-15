@@ -395,7 +395,7 @@
   "Delete \"{{title}}\"?": "Supprimer « {{title}} » ?",
   "Delete Field": "Supprimer le champ",
   "Delete Page": "Supprimer la page",
-  "Delete Pages": "Supprimer des pages",
+  "Delete Pages": "Retirer des pages",
   "Delete all {{length}} bookmark(s) ? ": "Supprimer les {{length}} signet(s) ? ",
   "Delete layer": "Supprimer le calque",
   "Delete {{size}} bookmark(s) ? ": "Supprimer {{size}} signet(s) ? ",
@@ -1209,7 +1209,7 @@
   "Remove Layers": "Supprimer les calques",
   "Remove Links": "Supprimer les liens",
   "Remove Mark Info": "Supprimer Mark Info",
-  "Remove Metadata": "Supprimer les métadonnées",
+  "Remove Metadata": "Effacer les infos cachées",
   "Remove PDF password protection": "Supprimer la protection par mot de passe du PDF",
   "Remove Structure Tree": "Supprimer l’arborescence de structure",
   "Remove alternate images": "Supprimer les images alternatives",
@@ -1665,5 +1665,14 @@
   "Enter the PDF password": "Mot de passe du PDF",
   "Search for languages...": "Rechercher une langue…",
   "The conversion engine is not responding, trying again ({{n}}/{{max}})...": "Le moteur de conversion ne répond pas, nouvel essai ({{n}}/{{max}})…",
-  "The conversion did not finish even after restarting the engine. Close other tabs and try again.": "La conversion n’a pas abouti, même après redémarrage du moteur. Fermez les autres onglets et réessayez."
+  "The conversion did not finish even after restarting the engine. Close other tabs and try again.": "La conversion n’a pas abouti, même après redémarrage du moteur. Fermez les autres onglets et réessayez.",
+  "For an email (under 5 MB)": "Pour un mail (moins de 5 Mo)",
+  "For an upload portal (under 2 MB)": "Pour un portail de dépôt (moins de 2 Mo)",
+  "Hide a text everywhere:": "Masquer un texte partout :",
+  "Paste the IBAN, name or e-mail to hide": "Collez l’IBAN, le nom ou l’e-mail à masquer",
+  "Mark for redaction": "Marquer pour caviardage",
+  "Search is not available in this document.": "La recherche n’est pas disponible dans ce document.",
+  "Searching...": "Recherche…",
+  "\"{{text}}\" was not found in this document.": "« {{text}} » ne figure pas dans ce document.",
+  "{{count}} occurrence(s) marked in red. Check them, then apply in the Redact tab.": "{{count}} occurrence(s) marquée(s) en rouge. Vérifiez-les, puis appliquez dans l’onglet Caviarder (coche ✓) ou au téléchargement."
 }

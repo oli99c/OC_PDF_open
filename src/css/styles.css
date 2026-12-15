@@ -2370,3 +2370,53 @@ summary:focus-visible,
 #ocr-results > div.relative {
   order: 2;
 }
+
+/* Éditeur : barre « Masquer un texte partout » à gauche du bouton de
+   téléchargement, sur une seule ligne */
+#editor-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 8px;
+  flex-wrap: wrap;
+}
+#editor-actions #download-edited-pdf {
+  margin-top: 0;
+  margin-left: auto;
+}
+#redact-text-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1 1 520px;
+  flex-wrap: wrap;
+  font-size: 0.875rem;
+  color: #d1d5db;
+}
+#redact-text-bar input {
+  flex: 1 1 220px;
+  min-width: 180px;
+  background: #374151;
+  border: 1px solid #4b5563;
+  border-radius: 6px;
+  color: #fff;
+  padding: 6px 10px;
+}
+#redact-text-bar button {
+  border: 1px solid #4b5563;
+  border-radius: 6px;
+  background: #374151;
+  color: #fff;
+  padding: 6px 12px;
+}
+#redact-text-bar button:hover {
+  background: #4b5563;
+}
+#redact-text-status {
+  flex-basis: 100%;
+  color: #9ca3af;
+  font-size: 0.8125rem;
+}
+#redact-text-status:empty {
+  display: none;
+}
