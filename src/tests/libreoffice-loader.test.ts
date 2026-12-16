@@ -7,6 +7,7 @@ const engines = vi.hoisted(() => ({
   terminated: 0,
   stallStartOf: 0,
   stallConvertOf: 0,
+  slowCompileMs: 0,
 }));
 
 vi.mock('@matbee/libreoffice-converter/browser', () => ({
@@ -16,6 +17,20 @@ vi.mock('@matbee/libreoffice-converter/browser', () => ({
     constructor(private opts: { onProgress?: (i: unknown) => void }) {}
     initialize() {
       this.opts.onProgress?.({ phase: 'loading', percent: 69, message: '' });
+      const initStage = () =>
+        this.opts.onProgress?.({
+          phase: 'converting',
+          percent: 69,
+          message: 'Initializing LibreOfficeKit...',
+        });
+      if (engines.slowCompileMs > 0)
+        return new Promise<void>((r) =>
+          setTimeout(() => {
+            initStage();
+            r();
+          }, engines.slowCompileMs)
+        );
+      initStage();
       if (this.n === engines.stallStartOf) return new Promise<void>(() => {});
       return Promise.resolve();
     }
@@ -40,6 +55,7 @@ describe('LibreOffice engine watchdog', () => {
       terminated: 0,
       stallStartOf: 0,
       stallConvertOf: 0,
+      slowCompileMs: 0,
     });
     globalThis.fetch = vi.fn(
       async () => new Response(new Uint8Array([1, 2]))
@@ -62,6 +78,18 @@ describe('LibreOffice engine watchdog', () => {
     // le worker calé est bien arrêté, même si destroy() ne répond pas
     expect(engines.terminated).toBe(1);
     expect(messages.some((m) => /2\/4/.test(m))).toBe(true);
+  });
+
+  it('leaves a slow compilation alone', async () => {
+    engines.slowCompileMs = 60_000;
+    const { LibreOfficeConverter } =
+      await import('../js/utils/libreoffice-loader');
+    const c = new LibreOfficeConverter('/lo/');
+    const ready = c.initialize();
+    await vi.advanceTimersByTimeAsync(65_000);
+    await ready;
+    expect(engines.created).toBe(1);
+    expect(engines.terminated).toBe(0);
   });
 
   it('restarts the engine and converts again when a conversion hangs', async () => {

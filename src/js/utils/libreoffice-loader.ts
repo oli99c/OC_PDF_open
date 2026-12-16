@@ -23,8 +23,14 @@ export type ProgressCallback = (progress: LoadProgress) => void;
 // Singleton for converter instance
 let converterInstance: LibreOfficeConverter | null = null;
 
-/** Démarrage du moteur sans aucune progression pendant ce délai = calé. */
-const STALL_MS = 20_000;
+/**
+ * Démarrage sans aucune progression pendant ce délai = calé. La compilation du
+ * moteur (147 Mo) ne signale rien et peut durer sur un poste chargé : on reste
+ * patient jusqu'à l'initialisation de LibreOfficeKit, qui prend 1 à 4 s.
+ */
+const COMPILE_STALL_MS = 90_000;
+const INIT_STALL_MS = 20_000;
+const INIT_STAGE = /LibreOfficeKit/;
 const MAX_ATTEMPTS = 4;
 /** Conversion sans réponse au-delà de 60 s + 30 s par Mo = bloquée. */
 const CONVERT_BASE_MS = 60_000;
@@ -123,11 +129,12 @@ export class LibreOfficeConverter {
         ),
       ]);
 
-      // Le moteur cale parfois pendant son démarrage (vu en recette : environ
-      // une fois sur trois, figé à 69 %, sans erreur). Sans progression
-      // pendant STALL_MS, on le détruit et on le relance, jusqu'à MAX_ATTEMPTS.
+      // Les deux blocages connus sont corrigés dans le moteur (voir
+      // public/libreoffice-wasm/PATCHES.md). Filet de sécurité : sans
+      // progression, on le détruit et on le relance, jusqu'à MAX_ATTEMPTS.
       for (let attempt = 1; ; attempt++) {
         let lastActivity = Date.now();
+        let stallMs = COMPILE_STALL_MS;
         this.converter = new WorkerBrowserConverter({
           sofficeJs: `${this.basePath}soffice.js`,
           sofficeWasm: sofficeWasmUrl,
@@ -141,6 +148,7 @@ export class LibreOfficeConverter {
             message: string;
           }) => {
             lastActivity = Date.now();
+            if (INIT_STAGE.test(info.message)) stallMs = INIT_STALL_MS;
             if (progressCallback && !this.initialized) {
               const simplifiedMessage = trText(
                 'Loading conversion engine ({{percent}}%)...',
@@ -164,7 +172,7 @@ export class LibreOfficeConverter {
         let watchdog: ReturnType<typeof setInterval> | undefined;
         const stalled = new Promise<'stalled'>((resolve) => {
           watchdog = setInterval(() => {
-            if (Date.now() - lastActivity > STALL_MS) resolve('stalled');
+            if (Date.now() - lastActivity > stallMs) resolve('stalled');
           }, 1000);
         });
         try {
