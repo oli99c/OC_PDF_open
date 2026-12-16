@@ -483,10 +483,10 @@ async function handleFiles(files: FileList | File[]) {
           maxDocuments: 10,
         },
         tabBar: 'always',
-        // ouverture lisible : largeur de la fenêtre plutôt que la page entière
-        // ouverture à 100 % : lisible en 1366 comme en 1920 (ajuster à la
-        // largeur zoomait à 250 % sur grand écran, ajuster à la page à 56 %)
-        zoom: { defaultZoomLevel: 1 },
+        // ouverture à 100 %, réduite si la page dépasse la largeur. Pas de niveau
+        // chiffré ici : la visionneuse n'afficherait jamais la page.
+        // 'automatic' = ZoomMode.Automatic (la visionneuse est chargée à la demande)
+        zoom: { defaultZoomLevel: 'automatic' as never },
         i18n: { defaultLocale: editorLocale(i18next.language) },
       });
 
