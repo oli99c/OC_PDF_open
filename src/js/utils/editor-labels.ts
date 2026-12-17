@@ -25,7 +25,7 @@ const DICOS: Record<string, Dico> = {
 
 const ATTRIBUTS = ['aria-label', 'title', 'placeholder'];
 const CONTROLES =
-  'button, label, option, legend, h1, h2, h3, h4, [role="menuitem"], [role="tab"], [role="dialog"] header';
+  'button, label, option, legend, h1, h2, h3, h4, [role="menuitem"], [role="tab"], [role="dialog"]';
 
 export function traduireLibelle(texte: string, d: Dico): string | null {
   const t = texte.trim();

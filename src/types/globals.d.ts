@@ -7,6 +7,7 @@ interface ImportMetaEnv {
   readonly VITE_TESSERACT_AVAILABLE_LANGUAGES?: string;
   readonly VITE_OCR_FONT_BASE_URL?: string;
   readonly VITE_LOCK_SETTINGS?: string;
+  readonly VITE_USER_INFO_URL?: string;
 }
 
 interface ImportMeta {

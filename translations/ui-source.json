@@ -961,6 +961,12 @@
     ],
     "fileCount": 1
   },
+  "Back to the document": {
+    "files": [
+      "utils/editor-extras.ts"
+    ],
+    "fileCount": 1
+  },
   "Background Color": {
     "files": [
       "workflow/nodes/combine-single-page-node.ts",
@@ -3182,6 +3188,12 @@
     ],
     "fileCount": 1
   },
+  "Eyedropper": {
+    "files": [
+      "utils/editor-extras.ts"
+    ],
+    "fileCount": 1
+  },
   "FB2 Files": {
     "files": [
       "logic/pdf-workflow-page.ts"
@@ -4115,6 +4127,12 @@
     ],
     "fileCount": 1
   },
+  "Go back": {
+    "files": [
+      "utils/editor-extras.ts"
+    ],
+    "fileCount": 1
+  },
   "Go to page": {
     "files": [
       "logic/edit-pdf-text-dock.ts"
@@ -4677,6 +4695,12 @@
     ],
     "fileCount": 1
   },
+  "It will appear on your comments and annotations. You will only be asked once.": {
+    "files": [
+      "logic/edit-pdf-page.ts"
+    ],
+    "fileCount": 1
+  },
   "Italic": {
     "files": [
       "logic/bookmark-pdf.ts"
@@ -4786,6 +4810,12 @@
   "Language": {
     "files": [
       "workflow/nodes/ocr-node.ts"
+    ],
+    "fileCount": 1
+  },
+  "Later": {
+    "files": [
+      "logic/edit-pdf-page.ts"
     ],
     "fileCount": 1
   },
@@ -5865,6 +5895,12 @@
     ],
     "fileCount": 5
   },
+  "Other colour": {
+    "files": [
+      "utils/editor-extras.ts"
+    ],
+    "fileCount": 1
+  },
   "Outline": {
     "files": [
       "logic/edit-pdf-text-dock.ts"
@@ -6470,6 +6506,12 @@
   "Path Stroke": {
     "files": [
       "logic/edit-pdf-text-dock.ts"
+    ],
+    "fileCount": 1
+  },
+  "Pick a colour on the screen": {
+    "files": [
+      "utils/editor-extras.ts"
     ],
     "fileCount": 1
   },
@@ -7899,6 +7941,12 @@
   "Saturation": {
     "files": [
       "workflow/nodes/adjust-colors-node.ts"
+    ],
+    "fileCount": 1
+  },
+  "Save": {
+    "files": [
+      "logic/edit-pdf-page.ts"
     ],
     "fileCount": 1
   },
@@ -9563,6 +9611,12 @@
     ],
     "fileCount": 1
   },
+  "User": {
+    "files": [
+      "logic/edit-pdf-page.ts"
+    ],
+    "fileCount": 1
+  },
   "User Password": {
     "files": [
       "workflow/nodes/encrypt-node.ts"
@@ -9860,6 +9914,12 @@
   "Your PDF has been posterized.": {
     "files": [
       "logic/posterize-page.ts"
+    ],
+    "fileCount": 1
+  },
+  "Your name": {
+    "files": [
+      "logic/edit-pdf-page.ts"
     ],
     "fileCount": 1
   },

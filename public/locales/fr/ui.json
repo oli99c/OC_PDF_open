@@ -1674,5 +1674,15 @@
   "Search is not available in this document.": "La recherche n’est pas disponible dans ce document.",
   "Searching...": "Recherche…",
   "\"{{text}}\" was not found in this document.": "« {{text}} » ne figure pas dans ce document.",
-  "{{count}} occurrence(s) marked in red. Check them, then apply in the Redact tab.": "{{count}} occurrence(s) marquée(s) en rouge. Vérifiez-les, puis appliquez dans l’onglet Caviarder (coche ✓) ou au téléchargement."
+  "{{count}} occurrence(s) marked in red. Check them, then apply in the Redact tab.": "{{count}} occurrence(s) marquée(s) en rouge. Vérifiez-les, puis appliquez dans l’onglet Caviarder (coche ✓) ou au téléchargement.",
+  "Other colour": "Autre couleur",
+  "Pick a colour on the screen": "Prélever une couleur à l’écran",
+  "Eyedropper": "Pipette",
+  "Back to the document": "Retour au document",
+  "Your name": "Votre nom",
+  "It will appear on your comments and annotations. You will only be asked once.": "Il apparaîtra sur vos commentaires et annotations. Il ne vous sera demandé qu’une fois.",
+  "Later": "Plus tard",
+  "Save": "Enregistrer",
+  "User": "Utilisateur",
+  "Go back": "Retour"
 }

@@ -12,6 +12,17 @@ import { getEditorDisabledCategories } from '../utils/disabled-tools.js';
 import { editorFontFallback } from '../config/editor-fonts.js';
 import { viewerTheme } from '../config/viewer-theme.js';
 import { needsFontEmbedding } from '../utils/freetext-script.js';
+import {
+  installerComplementsEditeur,
+  type AnnotationCapabilityLite,
+  type CommandsCapabilityLite,
+  type UiCapabilityLite,
+} from '../utils/editor-extras.js';
+import {
+  enregistrerNom,
+  lireNomDuCompte,
+  nomEnregistre,
+} from '../utils/editor-author.js';
 
 const embedPdfWasmUrl = new URL(
   'bentopdf-pdfium/editcore.wasm',
@@ -192,6 +203,69 @@ function confirmChoice(
   });
 }
 
+/** Demande une fois le nom à afficher sur les annotations. */
+function demanderNom(): Promise<string | null> {
+  return new Promise((resolve) => {
+    const overlay = document.createElement('div');
+    overlay.className =
+      'fixed inset-0 bg-gray-900 bg-opacity-90 flex items-center justify-center z-50';
+    const form = document.createElement('form');
+    form.id = 'editor-author-form';
+    form.className =
+      'bg-gray-800 rounded-lg shadow-xl p-6 max-w-sm w-full border border-gray-700';
+    form.setAttribute('role', 'dialog');
+    form.setAttribute('aria-modal', 'true');
+    form.setAttribute('aria-labelledby', 'editor-author-title');
+    const titre = document.createElement('h3');
+    titre.id = 'editor-author-title';
+    titre.className = 'text-xl font-bold text-white mb-2';
+    titre.textContent = trText('Your name');
+    const aide = document.createElement('p');
+    aide.className = 'text-gray-300 mb-4';
+    aide.textContent = trText(
+      'It will appear on your comments and annotations. You will only be asked once.'
+    );
+    const champ = document.createElement('input');
+    champ.type = 'text';
+    champ.required = true;
+    champ.maxLength = 80;
+    champ.autocomplete = 'name';
+    champ.setAttribute('aria-labelledby', 'editor-author-title');
+    champ.className =
+      'w-full bg-gray-700 text-white border border-gray-600 rounded-lg px-3 py-2 mb-4';
+    const actions = document.createElement('div');
+    actions.className = 'flex gap-3';
+    const tard = document.createElement('button');
+    tard.type = 'button';
+    tard.className =
+      'flex-1 bg-gray-700 hover:bg-gray-600 text-white font-semibold py-2 px-4 rounded-lg';
+    tard.textContent = trText('Later');
+    const ok = document.createElement('button');
+    ok.type = 'submit';
+    ok.className =
+      'flex-1 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-2 px-4 rounded-lg';
+    ok.textContent = trText('Save');
+    actions.append(tard, ok);
+    form.append(titre, aide, champ, actions);
+    overlay.append(form);
+    const fermer = (nom: string | null) => {
+      overlay.remove();
+      resolve(nom);
+    };
+    tard.addEventListener('click', () => fermer(null));
+    form.addEventListener('keydown', (e) => {
+      e.stopPropagation();
+      if (e.key === 'Escape') fermer(null);
+    });
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      if (champ.value.trim()) fermer(champ.value.trim());
+    });
+    document.body.append(overlay);
+    champ.focus();
+  });
+}
+
 function collectAllFreeTexts(
   annotationPlugin: AnnotationPluginLite | null
 ): FreeTextSystemFontAnnotation[] {
@@ -228,6 +302,7 @@ function collectAllFreeTexts(
 let viewerInstance: EmbedPdfContainer | null = null;
 let docManagerPlugin: DocManagerPlugin | null = null;
 let isViewerInitialized = false;
+let retirerComplements: (() => void) | null = null;
 let currentFileName = 'document.pdf';
 const fileEntryMap = new Map<string, HTMLElement>();
 
@@ -361,6 +436,8 @@ function resetViewer() {
   if (fileDisplayArea) fileDisplayArea.innerHTML = '';
   if (fileInput) fileInput.value = '';
   arreterTraductionEditeur();
+  retirerComplements?.();
+  retirerComplements = null;
   viewerInstance = null;
   docManagerPlugin = null;
   isViewerInitialized = false;
@@ -469,7 +546,8 @@ async function handleFiles(files: FileList | File[]) {
 
       const { default: EmbedPDF } = await import('bentopdf-viewer');
       viewerInstance = EmbedPDF.init({
-        disabledCategories: getEditorDisabledCategories(),
+        // pas d'onglet « Affichage » : l'éditeur s'ouvre sur « Annoter »
+        disabledCategories: [...getEditorDisabledCategories(), 'mode-view'],
         type: 'container',
         target: pdfContainer,
         worker: true,
@@ -483,6 +561,9 @@ async function handleFiles(files: FileList | File[]) {
           maxDocuments: 10,
         },
         tabBar: 'always',
+        // pointeur à l'ouverture (et non « main ») : un clic sélectionne une annotation
+        // ou du texte ; la molette fait défiler dans les deux cas
+        pan: { defaultMode: 'never' },
         // ouverture à 100 %, réduite si la page dépasse la largeur. Pas de niveau
         // chiffré ici : la visionneuse n'afficherait jamais la page.
         // 'automatic' = ZoomMode.Automatic (la visionneuse est chargée à la demande)
@@ -507,6 +588,35 @@ async function handleFiles(files: FileList | File[]) {
       const activeDocuments =
         docManagerPlugin as unknown as ActiveDocumentSource;
 
+      const annotationCap = registry
+        .getPlugin('annotation')
+        ?.provides() as unknown as AnnotationCapabilityLite | undefined;
+      const commandesCap = registry
+        .getPlugin('commands')
+        ?.provides() as unknown as CommandsCapabilityLite | undefined;
+      const compte = lireNomDuCompte();
+      const nommer = (nom: string | null) =>
+        annotationCap?.setAnnotationAuthor(nom || trText('User'));
+      nommer(nomEnregistre());
+      void compte.then((nom) => nom && nommer(nom));
+      if (annotationCap && hoteEditeur?.shadowRoot) {
+        retirerComplements = installerComplementsEditeur({
+          racine: hoteEditeur.shadowRoot,
+          annotation: annotationCap,
+          ui: (registry.getPlugin('ui')?.provides() ??
+            null) as unknown as UiCapabilityLite | null,
+          commandes: commandesCap ?? null,
+          documentActif: () => activeDocuments.getActiveDocumentId(),
+          premierOutil: async () => {
+            if ((await compte) || nomEnregistre()) return;
+            const nom = await demanderNom();
+            if (!nom) return;
+            enregistrerNom(nom);
+            nommer(nom);
+          },
+        });
+      }
+
       let redactionPlugin: RedactionPluginLite | null = null;
       try {
         redactionPlugin = registry
@@ -530,6 +640,8 @@ async function handleFiles(files: FileList | File[]) {
           const docId = data?.id;
           const docKey = data?.name;
           if (!docId) return;
+          // après l'affichage du document, sinon l'onglet n'est pas marqué actif
+          setTimeout(() => commandesCap?.execute('mode:annotate', docId), 0);
           const pendingEntry = fileDisplayArea.querySelector(
             `[data-pending-name="${CSS.escape(docKey)}"]`
           ) as HTMLElement;
