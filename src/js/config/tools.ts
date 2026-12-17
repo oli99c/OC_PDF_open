@@ -25,6 +25,13 @@ const baseCategories = [
           'Merge, Split, Organize, Delete, Rotate, Add Blank Pages, Extract and Duplicate in a unified interface.',
       },
       {
+        href: import.meta.env.BASE_URL + 'edit-pdf.html',
+        name: 'PDF Editor',
+        icon: 'ph-pencil-simple',
+        subtitle:
+          'Annotate, highlight, redact, comment, add shapes/images, search, and view PDFs.',
+      },
+      {
         href: import.meta.env.BASE_URL + 'merge-pdf.html',
         name: 'Merge PDF',
         icon: 'ph-browsers',
@@ -41,13 +48,6 @@ const baseCategories = [
         name: 'Compress PDF',
         icon: 'ph-lightning',
         subtitle: 'Reduce the file size of your PDF.',
-      },
-      {
-        href: import.meta.env.BASE_URL + 'edit-pdf.html',
-        name: 'PDF Editor',
-        icon: 'ph-pencil-simple',
-        subtitle:
-          'Annotate, highlight, redact, comment, add shapes/images, search, and view PDFs.',
       },
       {
         href: import.meta.env.BASE_URL + 'jpg-to-pdf.html',
