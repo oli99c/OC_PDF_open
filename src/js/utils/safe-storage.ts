@@ -1,4 +1,13 @@
+import { settingsLocked } from './settings-lock.js';
+
+const USER_SETTINGS = new Set([
+  'fullWidthMode',
+  'compactMode',
+  'bentopdf_shortcuts',
+]);
+
 export const getStoredItem = (key: string): string | null => {
+  if (settingsLocked() && USER_SETTINGS.has(key)) return null;
   try {
     return localStorage.getItem(key);
   } catch {

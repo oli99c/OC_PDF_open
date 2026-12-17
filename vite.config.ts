@@ -715,6 +715,7 @@ export default defineConfig(({ command }) => {
           baseUrl: (process.env.BASE_URL || '/').replace(/\/?$/, '/'),
           docsUrl,
           simpleMode: process.env.SIMPLE_MODE === 'true',
+          lockSettings: process.env.VITE_LOCK_SETTINGS === 'true',
           brandName: process.env.VITE_BRAND_NAME || '',
           brandLogo: process.env.VITE_BRAND_LOGO || '',
           footerText: process.env.VITE_FOOTER_TEXT || '',
@@ -1041,7 +1042,14 @@ export default defineConfig(({ command }) => {
             'src/pages/font-to-outline.html'
           ),
           'deskew-pdf': resolve(__dirname, 'src/pages/deskew-pdf.html'),
-          'wasm-settings': resolve(__dirname, 'src/pages/wasm-settings.html'),
+          ...(process.env.VITE_LOCK_SETTINGS === 'true'
+            ? {}
+            : {
+                'wasm-settings': resolve(
+                  __dirname,
+                  'src/pages/wasm-settings.html'
+                ),
+              }),
           'bates-numbering': resolve(
             __dirname,
             'src/pages/bates-numbering.html'

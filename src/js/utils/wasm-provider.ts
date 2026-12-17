@@ -1,4 +1,5 @@
 import { trHtml, trText } from '../i18n/i18n.js';
+import { settingsLocked } from './settings-lock.js';
 export type WasmPackage = 'pymupdf' | 'ghostscript' | 'cpdf';
 
 interface WasmProviderConfig {
@@ -85,6 +86,7 @@ class WasmProviderManager {
   }
 
   private loadConfig(): WasmProviderConfig {
+    if (settingsLocked()) return {};
     try {
       const stored = localStorage.getItem(STORAGE_KEY);
       if (!stored) return {};
@@ -436,9 +438,13 @@ export function showWasmRequiredDialog(
       <button id="wasm-modal-cancel" class="flex-1 px-4 py-2.5 rounded-lg bg-gray-700 text-gray-300 hover:bg-gray-600 transition-colors font-medium">
         ${trHtml('Cancel')}
       </button>
-      <button id="wasm-modal-configure" class="flex-1 px-4 py-2.5 rounded-lg bg-gradient-to-r from-blue-600 to-blue-500 text-white hover:from-blue-500 hover:to-blue-400 transition-all font-medium">
+      ${
+        settingsLocked()
+          ? ''
+          : `<button id="wasm-modal-configure" class="flex-1 px-4 py-2.5 rounded-lg bg-gradient-to-r from-blue-600 to-blue-500 text-white hover:from-blue-500 hover:to-blue-400 transition-all font-medium">
         ${trHtml('Configure')}
-      </button>
+      </button>`
+      }
     </div>
   `;
 
