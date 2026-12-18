@@ -1319,6 +1319,12 @@
     ],
     "fileCount": 1
   },
+  "Choose a tool or select an annotation first, then pick the colour.": {
+    "files": [
+      "utils/editor-extras.ts"
+    ],
+    "fileCount": 1
+  },
   "Choose a valid page range.": {
     "files": [
       "logic/split-pdf-page.ts"

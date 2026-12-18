@@ -1683,6 +1683,7 @@
   "Leave without downloading?": "Quitter sans télécharger ?",
   "Your annotations have not been downloaded yet. If you leave, they will be lost.": "Vos annotations n’ont pas encore été téléchargées. Si vous quittez, elles seront perdues.",
   "Leave": "Quitter",
+  "Choose a tool or select an annotation first, then pick the colour.": "Choisissez d’abord un outil ou sélectionnez une annotation, puis la couleur.",
   "It will appear on your comments and annotations. You will only be asked once.": "Il apparaîtra sur vos commentaires et annotations. Il ne vous sera demandé qu’une fois.",
   "Later": "Plus tard",
   "Save": "Enregistrer",

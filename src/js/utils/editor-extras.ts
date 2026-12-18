@@ -85,6 +85,7 @@ ${CLASSE_BARRE_ORGANISER} > div:last-of-type > button:last-child {
 .ed-retour:hover { opacity: 0.75; }
 .ed-couleur {
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
   margin-top: 12px;
 }
@@ -101,6 +102,20 @@ ${CLASSE_BARRE_ORGANISER} > div:last-of-type > button:last-child {
   cursor: pointer;
 }
 .ed-couleur > *:hover { border-color: currentColor; }
+.ed-couleur > *:focus-within,
+.ed-couleur > button:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+.ed-couleur > .ed-couleur-aide {
+  border: 0;
+  padding: 0;
+  cursor: default;
+  flex-basis: 100%;
+  font-size: 12px;
+  opacity: 0.85;
+}
+.ed-couleur-aide:empty { display: none; }
 .ed-couleur input {
   position: absolute;
   inset: 0;
@@ -158,6 +173,11 @@ function ajouterCouleurLibre(
     Array.from(grille.querySelectorAll<HTMLButtonElement>('button')).find(
       (x) => x.title.toLowerCase() === hex.toLowerCase()
     );
+  const rangee = document.createElement('div');
+  rangee.className = 'ed-couleur';
+  const aide = document.createElement('span');
+  aide.className = 'ed-couleur-aide';
+  aide.setAttribute('role', 'status');
   // la couleur rejoint la palette, puis on « clique » sa pastille : elle est
   // appliquée par le panneau lui-même (sélection, outil, annulation compris)
   const appliquer = (hex: string) => {
@@ -168,14 +188,20 @@ function ajouterCouleurLibre(
     let essais = 0;
     const tenter = () => {
       const pastille = trouver(hex);
-      if (pastille) pastille.click();
-      else if (++essais < 60) requestAnimationFrame(tenter);
+      if (pastille) {
+        pastille.click();
+        aide.textContent = '';
+      } else if (++essais < 60) requestAnimationFrame(tenter);
+      else {
+        aide.textContent = trText(
+          'Choose a tool or select an annotation first, then pick the colour.'
+        );
+        setTimeout(() => (aide.textContent = ''), 6000);
+      }
     };
     tenter();
   };
 
-  const rangee = document.createElement('div');
-  rangee.className = 'ed-couleur';
   const libre = document.createElement('label');
   const saisie = document.createElement('input');
   saisie.type = 'color';
@@ -201,6 +227,7 @@ function ajouterCouleurLibre(
     });
     rangee.append(bouton);
   }
+  rangee.append(aide);
   section.append(rangee);
 }
 
@@ -235,8 +262,9 @@ export function installerComplementsEditeur(opts: {
   ui: UiCapabilityLite | null;
   commandes: CommandsCapabilityLite | null;
   documentActif: () => string | null;
-  /** Appelé au premier outil choisi (demande du nom si nécessaire). */
-  premierOutil?: () => void;
+  /** Appelé au premier outil choisi dans un document (demande du nom si
+   *  nécessaire) ; true quand le nom est connu : on ne redemande plus. */
+  premierOutil?: () => Promise<boolean>;
 }): () => void {
   const { racine, annotation, ui, commandes, documentActif } = opts;
 
@@ -294,7 +322,8 @@ export function installerComplementsEditeur(opts: {
 
   // Le panneau de style s'ouvre avec l'outil, sauf si l'utilisateur l'a fermé.
   let ferme = false;
-  let outilVu = false;
+  let nomConnu = false;
+  const documentsVus = new Set<string>();
   commandes?.onCommandExecuted(({ commandId }) => {
     if (commandId !== 'annotation:toggle-annotation-style') return;
     const id = documentActif();
@@ -305,9 +334,9 @@ export function installerComplementsEditeur(opts: {
   });
   annotation.onActiveToolChange(({ documentId, tool }) => {
     if (!tool || SANS_STYLE.test(tool.id)) return;
-    if (!outilVu) {
-      outilVu = true;
-      opts.premierOutil?.();
+    if (!nomConnu && !documentsVus.has(documentId)) {
+      documentsVus.add(documentId);
+      void opts.premierOutil?.().then((ok) => (nomConnu ||= ok));
     }
     if (ferme || !ui || window.innerWidth < LARGEUR_MIN_PANNEAU) return;
     const u = ui.forDocument(documentId);

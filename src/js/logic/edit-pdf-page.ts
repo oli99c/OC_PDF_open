@@ -477,6 +477,7 @@ function enterWorkspace() {
 }
 
 function resetViewer() {
+  const avaitEditeur = viewerInstance !== null;
   const pdfWrapper = document.getElementById('embed-pdf-wrapper');
   const pdfContainer = document.getElementById('embed-pdf-container');
   const downloadBtn = document.getElementById('download-edited-pdf');
@@ -501,6 +502,9 @@ function resetViewer() {
   ongletParDocument.clear();
   retirerSurveillanceOnglets?.();
   retirerSurveillanceOnglets = null;
+  // la visionneuse n'a pas de fonction d'arrêt : ses moteurs resteraient en
+  // mémoire. Une page neuve les libère (sans relancer un fichier ouvert depuis Windows).
+  if (avaitEditeur) window.location.replace(window.location.pathname);
 }
 
 function removeFileEntry(documentId: string) {
@@ -680,11 +684,12 @@ async function ouvrirFichiers(files: FileList | File[]) {
           commandes: commandesCap ?? null,
           documentActif: () => activeDocuments.getActiveDocumentId(),
           premierOutil: async () => {
-            if ((await compte) || nomEnregistre()) return;
+            if ((await compte) || nomEnregistre()) return true;
             const nom = await demanderNom();
-            if (!nom) return;
+            if (!nom) return false;
             enregistrerNom(nom);
             nommer(nom);
+            return true;
           },
         });
       }
@@ -745,10 +750,7 @@ async function ouvrirFichiers(files: FileList | File[]) {
             ) as HTMLElement;
             if (removeBtn) {
               removeBtn.onclick = async () => {
-                if (
-                  nonTelecharges.has(docId) &&
-                  !(await accepterPerte(1))
-                )
+                if (nonTelecharges.has(docId) && !(await accepterPerte(1)))
                   return;
                 nonTelecharges.delete(docId);
                 docManagerPlugin?.closeDocument(docId);
