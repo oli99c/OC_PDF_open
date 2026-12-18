@@ -305,6 +305,59 @@ let isViewerInitialized = false;
 let retirerComplements: (() => void) | null = null;
 let currentFileName = 'document.pdf';
 const fileEntryMap = new Map<string, HTMLElement>();
+// nom du fichier de chaque onglet, pour le téléchargement (nom d'onglet -> fichier,
+// puis identifiant du document -> fichier)
+const nomParOnglet = new Map<string, string>();
+const nomParDocument = new Map<string, string>();
+// ouvertures traitées l'une après l'autre : deux « Ouvrir avec » rapprochés ne
+// doivent pas créer deux éditeurs dans la même page
+let ouverturesEnCours: Promise<void> = Promise.resolve();
+// documents modifiés (annotation, caviardage) et pas encore téléchargés
+const nonTelecharges = new Set<string>();
+// identifiant du document -> nom de son onglet (bouton de fermeture « Fermer <nom> »)
+const ongletParDocument = new Map<string, string>();
+
+/** Demande confirmation avant de perdre des modifications non téléchargées. */
+async function accepterPerte(nb = nonTelecharges.size): Promise<boolean> {
+  if (nb === 0) return true;
+  return confirmChoice(
+    trText('Leave without downloading?'),
+    trText(
+      'Your annotations have not been downloaded yet. If you leave, they will be lost.'
+    ),
+    trText('Leave')
+  );
+}
+
+async function retourAuxOutils() {
+  if (!(await accepterPerte())) return;
+  nonTelecharges.clear();
+  window.location.href = import.meta.env.BASE_URL;
+}
+
+// fermeture d'un onglet de l'éditeur : confirmation si le document a été modifié
+function surveillerFermetureOnglet(racine: ShadowRoot): () => void {
+  const surClic = (e: Event) => {
+    const bouton = (e.target as Element | null)?.closest?.('button');
+    const libelle = bouton?.getAttribute('aria-label') ?? '';
+    const id = [...nonTelecharges].find((d) => {
+      const nom = ongletParDocument.get(d);
+      return nom && libelle.endsWith(` ${nom}`) && libelle !== nom;
+    });
+    if (!id || !docManagerPlugin) return;
+    e.stopPropagation();
+    e.preventDefault();
+    const gestionnaire = docManagerPlugin;
+    void accepterPerte(1).then((ok) => {
+      if (!ok) return;
+      nonTelecharges.delete(id);
+      gestionnaire.closeDocument(id);
+    });
+  };
+  racine.addEventListener('click', surClic, true);
+  return () => racine.removeEventListener('click', surClic, true);
+}
+let retirerSurveillanceOnglets: (() => void) | null = null;
 
 interface SearchHit {
   pageIndex: number;
@@ -442,6 +495,12 @@ function resetViewer() {
   docManagerPlugin = null;
   isViewerInitialized = false;
   fileEntryMap.clear();
+  nomParOnglet.clear();
+  nomParDocument.clear();
+  nonTelecharges.clear();
+  ongletParDocument.clear();
+  retirerSurveillanceOnglets?.();
+  retirerSurveillanceOnglets = null;
 }
 
 function removeFileEntry(documentId: string) {
@@ -491,8 +550,15 @@ function initializePage() {
     });
   }
 
-  document.getElementById('back-to-tools')?.addEventListener('click', () => {
-    window.location.href = import.meta.env.BASE_URL;
+  document
+    .getElementById('back-to-tools')
+    ?.addEventListener('click', () => void retourAuxOutils());
+
+  // fermeture de la fenêtre ou de l'onglet du navigateur
+  window.addEventListener('beforeunload', (e) => {
+    if (nonTelecharges.size === 0) return;
+    e.preventDefault();
+    e.returnValue = '';
   });
 
   // PDF ouvert depuis Windows (application installee par defaut)
@@ -510,7 +576,13 @@ async function handleFileUpload(e: Event) {
   }
 }
 
-async function handleFiles(files: FileList | File[]) {
+function handleFiles(files: FileList | File[]): Promise<void> {
+  const suite = ouverturesEnCours.then(() => ouvrirFichiers(files));
+  ouverturesEnCours = suite.catch((): void => undefined);
+  return suite;
+}
+
+async function ouvrirFichiers(files: FileList | File[]) {
   const pdfFiles = Array.from(files).filter(isPdfFile);
   if (pdfFiles.length === 0) {
     showAlert('Invalid File', 'Please upload a valid PDF file.');
@@ -617,6 +689,15 @@ async function handleFiles(files: FileList | File[]) {
         });
       }
 
+      annotationCap?.onAnnotationEvent((e) => {
+        if (['create', 'update', 'delete'].includes(e.type))
+          nonTelecharges.add(e.documentId);
+      });
+      if (hoteEditeur?.shadowRoot)
+        retirerSurveillanceOnglets = surveillerFermetureOnglet(
+          hoteEditeur.shadowRoot
+        );
+
       let redactionPlugin: RedactionPluginLite | null = null;
       try {
         redactionPlugin = registry
@@ -628,10 +709,17 @@ async function handleFiles(files: FileList | File[]) {
       const redactionTracker = redactionPlugin
         ? trackAppliedRedactions(redactionPlugin)
         : null;
+      redactionPlugin?.onPendingChange(({ documentId, pending }) => {
+        if (Object.values(pending).some((l) => l.length > 0))
+          nonTelecharges.add(documentId);
+      });
 
       docManagerPlugin.onDocumentClosed((data: { id?: string }) => {
         const docId = data?.id || '';
         redactionTracker?.forget(docId);
+        nomParDocument.delete(docId);
+        nonTelecharges.delete(docId);
+        ongletParDocument.delete(docId);
         removeFileEntry(docId);
       });
 
@@ -640,6 +728,10 @@ async function handleFiles(files: FileList | File[]) {
           const docId = data?.id;
           const docKey = data?.name;
           if (!docId) return;
+          if (docKey) {
+            nomParDocument.set(docId, nomParOnglet.get(docKey) ?? docKey);
+            ongletParDocument.set(docId, docKey);
+          }
           // après l'affichage du document, sinon l'onglet n'est pas marqué actif
           setTimeout(() => commandesCap?.execute('mode:annotate', docId), 0);
           const pendingEntry = fileDisplayArea.querySelector(
@@ -652,8 +744,14 @@ async function handleFiles(files: FileList | File[]) {
               '[data-remove-btn]'
             ) as HTMLElement;
             if (removeBtn) {
-              removeBtn.onclick = () => {
-                docManagerPlugin.closeDocument(docId);
+              removeBtn.onclick = async () => {
+                if (
+                  nonTelecharges.has(docId) &&
+                  !(await accepterPerte(1))
+                )
+                  return;
+                nonTelecharges.delete(docId);
+                docManagerPlugin?.closeDocument(docId);
               };
             }
           }
@@ -661,6 +759,9 @@ async function handleFiles(files: FileList | File[]) {
       );
 
       addFileEntries(fileDisplayArea, decryptedFiles);
+      decryptedFiles.forEach((f, i) =>
+        nomParOnglet.set(tabName(i, decryptedFiles), f.name)
+      );
 
       docManagerPlugin.openDocumentBuffer({
         buffer: firstBuffer,
@@ -805,7 +906,12 @@ async function handleFiles(files: FileList | File[]) {
           const blob = new Blob([new Uint8Array(outBytes)], {
             type: 'application/pdf',
           });
-          downloadFile(blob, currentFileName, { direct: true });
+          downloadFile(
+            blob,
+            (documentId && nomParDocument.get(documentId)) || currentFileName,
+            { direct: true }
+          );
+          if (documentId) nonTelecharges.delete(documentId);
         } catch (err) {
           console.error('Error downloading PDF:', err);
           showAlert('Error', 'Failed to download the edited PDF.');
@@ -830,12 +936,13 @@ async function handleFiles(files: FileList | File[]) {
         const newBackBtn = backBtn.cloneNode(true);
         backBtn.parentNode?.replaceChild(newBackBtn, backBtn);
 
-        newBackBtn.addEventListener('click', () => {
-          window.location.href = import.meta.env.BASE_URL;
-        });
+        newBackBtn.addEventListener('click', () => void retourAuxOutils());
       }
     } else {
       addFileEntries(fileDisplayArea, decryptedFiles);
+      decryptedFiles.forEach((f, i) =>
+        nomParOnglet.set(tabName(i, decryptedFiles), f.name)
+      );
 
       for (let i = 0; i < decryptedFiles.length; i++) {
         const buffer = await decryptedFiles[i].arrayBuffer();

@@ -1,6 +1,7 @@
 import './utils/map-upsert-polyfill.js';
 import './utils/setup-pdf-worker.js';
 import { categories } from './config/tools.js';
+import { regrouperCategories } from './utils/home-categories.js';
 import { dom, switchView, hideAlert } from './ui.js';
 import { ShortcutsManager } from './logic/shortcuts.js';
 import { createIcons, icons } from 'lucide';
@@ -201,6 +202,7 @@ const init = async () => {
     'Edit & Annotate': 'tools:categories.editAnnotate',
     'Convert to PDF': 'tools:categories.convertToPdf',
     'Convert from PDF': 'tools:categories.convertFromPdf',
+    Convert: 'tools:categories.convert',
     'Organize & Manage': 'tools:categories.organizeManage',
     'Optimize & Repair': 'tools:categories.optimizeRepair',
     'Secure PDF': 'tools:categories.securePdf',
@@ -350,7 +352,7 @@ const init = async () => {
     // première catégorie qui le cite, « Outils populaires » d'abord), au lieu
     // d'être répété dans plusieurs catégories.
     const shownOnce = new Set<string>();
-    const filteredCategories = categories
+    const categoriesFiltrees = categories
       .map((category) => ({
         ...category,
         tools: category.tools.filter((tool) => {
@@ -362,6 +364,9 @@ const init = async () => {
         }),
       }))
       .filter((category) => category.tools.length > 0);
+    const filteredCategories = __SIMPLE_MODE__
+      ? regrouperCategories(categoriesFiltrees)
+      : categoriesFiltrees;
 
     const availableTools = new Map<string, ToolCategory['tools'][number]>();
     filteredCategories.forEach((category) =>

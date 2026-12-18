@@ -5,6 +5,7 @@
     "editAnnotate": "Éditer et annoter",
     "convertToPdf": "Convertir en PDF",
     "convertFromPdf": "Convertir depuis le PDF",
+    "convert": "Convertir",
     "organizeManage": "Organiser et gérer",
     "optimizeRepair": "Optimiser et réparer",
     "securePdf": "Sécuriser les PDF",
@@ -54,7 +55,7 @@
   },
   "pdfEditor": {
     "name": "Éditeur PDF",
-    "subtitle": "Caviarder (masquer un IBAN), annoter, surligner, commenter et signer."
+    "subtitle": "Annoter, surligner, commenter, signer et caviarder (masquer un IBAN)."
   },
   "editPdfText": {
     "name": "Modifier le texte d'un PDF",
@@ -377,7 +378,7 @@
   },
   "imageToPdf": {
     "name": "Images vers PDF",
-    "subtitle": "Convertir un JPG, PNG, BMP, GIF, TIFF, PNM, PGM, PBM, PPM, PAM, JXR, JPX, JP2, PSD, SVG, HEIC, WebP en PDF."
+    "subtitle": "Convertir des images (JPG, PNG, HEIC, TIFF…) en PDF."
   },
   "pngToPdf": {
     "name": "PNG vers PDF",
@@ -843,13 +844,13 @@
   },
   "wordToPdf": {
     "name": "Word vers PDF",
-    "subtitle": "Convertir des documents Word (DOCX, DOC, ODT, RTF) au format PDF. Prend en charge plusieurs fichiers.",
+    "subtitle": "Convertir un ou plusieurs documents Word (DOCX, DOC, RTF) en PDF.",
     "acceptedFormats": "Fichiers DOCX, DOC, ODT, RTF",
     "convertButton": "Convertir en PDF"
   },
   "excelToPdf": {
     "name": "Excel vers PDF",
-    "subtitle": "Convertir des feuilles de calcul Excel (XLSX, XLS, ODS, CSV) au format PDF. Prend en charge plusieurs fichiers.",
+    "subtitle": "Convertir un ou plusieurs classeurs Excel (XLSX, XLS, CSV) en PDF.",
     "acceptedFormats": "Fichiers XLSX, XLS, ODS, CSV",
     "convertButton": "Convertir en PDF"
   },
@@ -999,7 +1000,7 @@
   },
   "pdfToExcel": {
     "name": "PDF vers Excel",
-    "subtitle": "Extraire les tableaux d’un PDF et les convertir au format Excel (XLSX)."
+    "subtitle": "Extraire les tableaux d’un PDF dans un classeur Excel (XLSX)."
   },
   "pdfToText": {
     "name": "PDF vers texte",

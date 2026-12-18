@@ -4,6 +4,7 @@
 import { getLanguageFromUrl, onPageReady, trText } from '../i18n/i18n.js';
 import { getToolIdFromPath } from './disabled-tools.js';
 import { saveBlob } from './save-blob.js';
+import { zipper } from './zip-resultats.js';
 import {
   OUTILS,
   basculerFavori,
@@ -258,6 +259,20 @@ function telecharger(r: Resultat) {
   r.telecharge = true;
 }
 
+// plusieurs fichiers : une seule archive ZIP
+async function telechargerTout(liste: Resultat[]) {
+  if (liste.length === 1) return telecharger(liste[0]);
+  try {
+    saveBlob(await zipper(liste), `${liste.length} fichiers.zip`);
+    liste.forEach((r) => (r.telecharge = true));
+  } catch (e) {
+    console.error('ZIP impossible', e);
+    window.alert(
+      'L’archive ZIP n’a pas pu être créée. Téléchargez les fichiers un par un.'
+    );
+  }
+}
+
 function fermerCarte() {
   if (
     resultats.some((r) => !r.telecharge) &&
@@ -369,12 +384,9 @@ function dessinerCarte() {
     if (restants.length)
       c.append(
         boutonPrincipal(
-          `Tout télécharger (${restants.length})`,
-          'ph-download-simple',
-          () => {
-            restants.forEach(telecharger);
-            dessinerCarte();
-          }
+          `Tout télécharger en ZIP (${restants.length})`,
+          'ph-file-zip',
+          () => void telechargerTout(restants).then(() => dessinerCarte())
         )
       );
   }

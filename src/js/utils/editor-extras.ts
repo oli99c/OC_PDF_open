@@ -22,6 +22,9 @@ export interface AnnotationCapabilityLite {
     cb: (e: { documentId: string; tool: { id: string } | null }) => void
   ): unknown;
   onStateChange(cb: (e: { documentId: string }) => void): unknown;
+  onAnnotationEvent(
+    cb: (e: { type: string; documentId: string }) => void
+  ): unknown;
 }
 export interface UiCapabilityLite {
   forDocument(id: string): {
@@ -38,6 +41,13 @@ export interface CommandsCapabilityLite {
 const CLASSE_BARRE_ORGANISER = '[class*="grid-cols-[1fr_auto_1fr]"]';
 
 const STYLES = `
+/* Onglet « Caviarder » en dernier : l'usage le plus courant est d'annoter. */
+[data-epdf-i="mode-tabs"] > [data-epdf-i="redact-mode"] {
+  order: 1;
+}
+[data-epdf-i="mode-tabs"] > [data-epdf-i="overflow-tabs-button"] {
+  order: 2;
+}
 /* Organiser : avec des libellés plus longs que l'anglais, la colonne centrale
    passait sous les boutons de droite (« Scinder » non cliquable). */
 ${CLASSE_BARRE_ORGANISER} {

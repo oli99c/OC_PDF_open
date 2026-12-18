@@ -4831,9 +4831,21 @@
     ],
     "fileCount": 1
   },
+  "Leave": {
+    "files": [
+      "logic/edit-pdf-page.ts"
+    ],
+    "fileCount": 1
+  },
   "Leave blank for all pages": {
     "files": [
       "logic/merge-pdf-page.ts"
+    ],
+    "fileCount": 1
+  },
+  "Leave without downloading?": {
+    "files": [
+      "logic/edit-pdf-page.ts"
     ],
     "fileCount": 1
   },
@@ -9914,6 +9926,12 @@
   "Your PDF has been posterized.": {
     "files": [
       "logic/posterize-page.ts"
+    ],
+    "fileCount": 1
+  },
+  "Your annotations have not been downloaded yet. If you leave, they will be lost.": {
+    "files": [
+      "logic/edit-pdf-page.ts"
     ],
     "fileCount": 1
   },

@@ -1187,7 +1187,8 @@ body.lp ::selection {
   --tile-fg: #d6c285;
 }
 
-.lp #tool-grid > .is-cat-convert-to-pdf {
+.lp #tool-grid > .is-cat-convert-to-pdf,
+.lp #tool-grid > .is-cat-convert {
   --tile-fg: #79c4cb;
 }
 
@@ -1336,7 +1337,8 @@ body.lp ::selection {
   flex-direction: column;
   align-items: flex-start;
   justify-content: flex-start;
-  min-height: 140px;
+  height: 172px;
+  overflow: hidden;
   padding: 18px 20px;
   border: 0;
   border-radius: 10px;
@@ -1380,6 +1382,11 @@ body.lp ::selection {
 }
 
 .lp #tool-grid:not(.compact-mode) .tool-card h3 {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  flex-shrink: 0;
   margin: 14px 0 0;
   font-family: var(--lp-display);
   font-size: 16px;
@@ -1392,7 +1399,7 @@ body.lp ::selection {
 .lp #tool-grid:not(.compact-mode) .tool-card p {
   display: -webkit-box;
   -webkit-box-orient: vertical;
-  -webkit-line-clamp: 3;
+  -webkit-line-clamp: 2;
   overflow: hidden;
   margin: 7px 0 0;
   padding: 0;
