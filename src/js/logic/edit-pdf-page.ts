@@ -309,6 +309,7 @@ const fileEntryMap = new Map<string, HTMLElement>();
 // puis identifiant du document -> fichier)
 const nomParOnglet = new Map<string, string>();
 const nomParDocument = new Map<string, string>();
+const documentsOuverts = new Set<string>();
 // ouvertures traitées l'une après l'autre : deux « Ouvrir avec » rapprochés ne
 // doivent pas créer deux éditeurs dans la même page
 let ouverturesEnCours: Promise<void> = Promise.resolve();
@@ -500,6 +501,7 @@ function resetViewer() {
   nomParDocument.clear();
   nonTelecharges.clear();
   ongletParDocument.clear();
+  documentsOuverts.clear();
   retirerSurveillanceOnglets?.();
   retirerSurveillanceOnglets = null;
   // la visionneuse n'a pas de fonction d'arrêt : ses moteurs resteraient en
@@ -513,7 +515,8 @@ function removeFileEntry(documentId: string) {
     entry.remove();
     fileEntryMap.delete(documentId);
   }
-  if (fileEntryMap.size === 0) {
+  // plus aucun document ouvert (y compris ceux ouverts par le « + » de l'éditeur)
+  if (documentsOuverts.size === 0) {
     resetViewer();
   }
 }
@@ -719,8 +722,10 @@ async function ouvrirFichiers(files: FileList | File[]) {
           nonTelecharges.add(documentId);
       });
 
-      docManagerPlugin.onDocumentClosed((data: { id?: string }) => {
-        const docId = data?.id || '';
+      // la visionneuse transmet l'identifiant seul (et non { id })
+      docManagerPlugin.onDocumentClosed((data: { id?: string } | string) => {
+        const docId = (typeof data === 'string' ? data : data?.id) || '';
+        documentsOuverts.delete(docId);
         redactionTracker?.forget(docId);
         nomParDocument.delete(docId);
         nonTelecharges.delete(docId);
@@ -733,6 +738,7 @@ async function ouvrirFichiers(files: FileList | File[]) {
           const docId = data?.id;
           const docKey = data?.name;
           if (!docId) return;
+          documentsOuverts.add(docId);
           if (docKey) {
             nomParDocument.set(docId, nomParOnglet.get(docKey) ?? docKey);
             ongletParDocument.set(docId, docKey);
