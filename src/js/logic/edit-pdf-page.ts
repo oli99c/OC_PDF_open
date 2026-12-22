@@ -61,6 +61,7 @@ export function trackAppliedRedactions(
   const pendingByDoc = new Map<string, Map<string, string | undefined>>();
   const appliedByDoc = new Map<string, Map<string, string | undefined>>();
   const lastLeftPendingByDoc = new Map<string, string[]>();
+  const markTextByDoc = new Map<string, Map<string, string>>();
   const getAppliedRedactions = (documentId: string) => {
     let applied = appliedByDoc.get(documentId);
     if (!applied) {
@@ -73,9 +74,13 @@ export function trackAppliedRedactions(
   redaction.onPendingChange(({ documentId, pending }) => {
     const previous = pendingByDoc.get(documentId) ?? new Map();
     const next = new Map<string, string | undefined>();
+    const markText = markTextByDoc.get(documentId);
     for (const items of Object.values(pending)) {
       for (const item of items) {
-        next.set(item.id, item.text ?? previous.get(item.id));
+        next.set(
+          item.id,
+          item.text ?? previous.get(item.id) ?? markText?.get(item.id)
+        );
       }
     }
     const applied = getAppliedRedactions(documentId);
@@ -103,6 +108,14 @@ export function trackAppliedRedactions(
   });
 
   return {
+    setMarkText: (documentId, markId, text) => {
+      let texts = markTextByDoc.get(documentId);
+      if (!texts) {
+        texts = new Map();
+        markTextByDoc.set(documentId, texts);
+      }
+      texts.set(markId, text);
+    },
     appliedTexts: (documentId) => [
       ...(appliedByDoc.get(documentId)?.values() ?? []),
     ],
@@ -110,6 +123,7 @@ export function trackAppliedRedactions(
       pendingByDoc.delete(documentId);
       appliedByDoc.delete(documentId);
       lastLeftPendingByDoc.delete(documentId);
+      markTextByDoc.delete(documentId);
     },
   };
 }
@@ -313,10 +327,8 @@ const documentsOuverts = new Set<string>();
 // ouvertures traitées l'une après l'autre : deux « Ouvrir avec » rapprochés ne
 // doivent pas créer deux éditeurs dans la même page
 let ouverturesEnCours: Promise<void> = Promise.resolve();
-// documents modifiés (annotation, caviardage) et pas encore téléchargés
+// documents modifiés (annotation, caviardage, pages) et pas encore téléchargés
 const nonTelecharges = new Set<string>();
-// identifiant du document -> nom de son onglet (bouton de fermeture « Fermer <nom> »)
-const ongletParDocument = new Map<string, string>();
 
 /** Demande confirmation avant de perdre des modifications non téléchargées. */
 async function accepterPerte(nb = nonTelecharges.size): Promise<boolean> {
@@ -324,7 +336,7 @@ async function accepterPerte(nb = nonTelecharges.size): Promise<boolean> {
   return confirmChoice(
     trText('Leave without downloading?'),
     trText(
-      'Your annotations have not been downloaded yet. If you leave, they will be lost.'
+      'Your changes have not been downloaded yet. If you leave, they will be lost.'
     ),
     trText('Leave')
   );
@@ -336,29 +348,65 @@ async function retourAuxOutils() {
   window.location.href = import.meta.env.BASE_URL;
 }
 
-// fermeture d'un onglet de l'éditeur : confirmation si le document a été modifié
-function surveillerFermetureOnglet(racine: ShadowRoot): () => void {
+/** Ferme un document, après confirmation s'il a été modifié. */
+async function fermerDocument(id: string) {
+  if (nonTelecharges.has(id) && !(await accepterPerte(1))) return;
+  nonTelecharges.delete(id);
+  docManagerPlugin?.closeDocument(id);
+}
+
+// croix d'un onglet de l'éditeur. Seul l'onglet actif en a une : le document visé est
+// donc le document actif (deux onglets peuvent porter le même nom).
+export function surveillerFermetureOnglet(
+  racine: ShadowRoot,
+  documentActif: () => string | null,
+  fermer: (id: string) => void
+): () => void {
   const surClic = (e: Event) => {
     const bouton = (e.target as Element | null)?.closest?.('button');
-    const libelle = bouton?.getAttribute('aria-label') ?? '';
-    const id = [...nonTelecharges].find((d) => {
-      const nom = ongletParDocument.get(d);
-      return nom && libelle.endsWith(` ${nom}`) && libelle !== nom;
-    });
-    if (!id || !docManagerPlugin) return;
+    const onglet = bouton?.parentElement?.closest('[role="tab"]');
+    if (onglet?.getAttribute('aria-selected') !== 'true') return;
+    const id = documentActif();
+    if (!id) return;
     e.stopPropagation();
     e.preventDefault();
-    const gestionnaire = docManagerPlugin;
-    void accepterPerte(1).then((ok) => {
-      if (!ok) return;
-      nonTelecharges.delete(id);
-      gestionnaire.closeDocument(id);
-    });
+    fermer(id);
   };
   racine.addEventListener('click', surClic, true);
   return () => racine.removeEventListener('click', surClic, true);
 }
 let retirerSurveillanceOnglets: (() => void) | null = null;
+
+// « Organiser » : toute opération sur les pages (suppression, ordre, rotation, insertion,
+// scission…) recharge le document dans la visionneuse par cette action
+const ACTION_PAGES_MODIFIEES = 'REFRESH_DOCUMENT';
+const EVENEMENT_NUMEROS_DE_PAGE = 'bento:page-labels-changed';
+let retirerSuiviPages: (() => void) | null = null;
+
+interface StoreLite {
+  subscribe(
+    cb: (action: { type: string; payload?: unknown }) => void
+  ): () => void;
+}
+
+export function suivreModificationsPages(
+  store: StoreLite,
+  modifie: (documentId: string) => void
+): () => void {
+  const noter = (d: unknown) => {
+    const id = (d as { documentId?: unknown } | null | undefined)?.documentId;
+    if (typeof id === 'string') modifie(id);
+  };
+  const desabonner = store.subscribe((action) => {
+    if (action.type === ACTION_PAGES_MODIFIEES) noter(action.payload);
+  });
+  const surNumeros = (e: Event) => noter((e as CustomEvent).detail);
+  window.addEventListener(EVENEMENT_NUMEROS_DE_PAGE, surNumeros);
+  return () => {
+    desabonner();
+    window.removeEventListener(EVENEMENT_NUMEROS_DE_PAGE, surNumeros);
+  };
+}
 
 interface SearchHit {
   pageIndex: number;
@@ -379,7 +427,9 @@ interface EditorRegistry {
 function installTextRedactionBar(
   wrapper: HTMLElement,
   downloadBtn: HTMLElement,
-  registry: EditorRegistry
+  registry: EditorRegistry,
+  documentActif: () => string | null,
+  tracker: AppliedRedactionTracker | null
 ) {
   if (document.getElementById('redact-text-bar')) return;
   const row = document.createElement('div');
@@ -457,6 +507,11 @@ function installTextRedactionBar(
         );
         return;
       }
+      // la visionneuse ne garde pas le texte des marques : on le retient pour l'effacer
+      // aussi des signets, commentaires et pièces jointes au téléchargement
+      const documentId = documentActif();
+      if (documentId)
+        for (const { id } of items) tracker?.setMarkText(documentId, id, query);
       redaction.addPending(items);
       status.textContent = trText(
         '{{count}} occurrence(s) marked in red. Check them, then apply in the Redact tab.',
@@ -477,8 +532,8 @@ function enterWorkspace() {
   window.scrollTo(0, 0);
 }
 
-function resetViewer() {
-  const avaitEditeur = viewerInstance !== null;
+/** Remet la page dans son état de départ (zone de dépôt visible). */
+function viderEditeur() {
   const pdfWrapper = document.getElementById('embed-pdf-wrapper');
   const pdfContainer = document.getElementById('embed-pdf-container');
   const downloadBtn = document.getElementById('download-edited-pdf');
@@ -500,10 +555,16 @@ function resetViewer() {
   nomParOnglet.clear();
   nomParDocument.clear();
   nonTelecharges.clear();
-  ongletParDocument.clear();
   documentsOuverts.clear();
   retirerSurveillanceOnglets?.();
   retirerSurveillanceOnglets = null;
+  retirerSuiviPages?.();
+  retirerSuiviPages = null;
+}
+
+function resetViewer() {
+  const avaitEditeur = viewerInstance !== null;
+  viderEditeur();
   // la visionneuse n'a pas de fonction d'arrêt : ses moteurs resteraient en
   // mémoire. Une page neuve les libère (sans relancer un fichier ouvert depuis Windows).
   if (avaitEditeur) window.location.replace(window.location.pathname);
@@ -703,8 +764,14 @@ async function ouvrirFichiers(files: FileList | File[]) {
       });
       if (hoteEditeur?.shadowRoot)
         retirerSurveillanceOnglets = surveillerFermetureOnglet(
-          hoteEditeur.shadowRoot
+          hoteEditeur.shadowRoot,
+          () => activeDocuments.getActiveDocumentId(),
+          (id) => void fermerDocument(id)
         );
+      retirerSuiviPages = suivreModificationsPages(
+        registry.getStore() as unknown as StoreLite,
+        (id) => nonTelecharges.add(id)
+      );
 
       let redactionPlugin: RedactionPluginLite | null = null;
       try {
@@ -729,7 +796,6 @@ async function ouvrirFichiers(files: FileList | File[]) {
         redactionTracker?.forget(docId);
         nomParDocument.delete(docId);
         nonTelecharges.delete(docId);
-        ongletParDocument.delete(docId);
         removeFileEntry(docId);
       });
 
@@ -739,10 +805,8 @@ async function ouvrirFichiers(files: FileList | File[]) {
           const docKey = data?.name;
           if (!docId) return;
           documentsOuverts.add(docId);
-          if (docKey) {
+          if (docKey)
             nomParDocument.set(docId, nomParOnglet.get(docKey) ?? docKey);
-            ongletParDocument.set(docId, docKey);
-          }
           // après l'affichage du document, sinon l'onglet n'est pas marqué actif
           setTimeout(() => commandesCap?.execute('mode:annotate', docId), 0);
           const pendingEntry = fileDisplayArea.querySelector(
@@ -755,12 +819,7 @@ async function ouvrirFichiers(files: FileList | File[]) {
               '[data-remove-btn]'
             ) as HTMLElement;
             if (removeBtn) {
-              removeBtn.onclick = async () => {
-                if (nonTelecharges.has(docId) && !(await accepterPerte(1)))
-                  return;
-                nonTelecharges.delete(docId);
-                docManagerPlugin?.closeDocument(docId);
-              };
+              removeBtn.onclick = () => void fermerDocument(docId);
             }
           }
         }
@@ -797,7 +856,13 @@ async function ouvrirFichiers(files: FileList | File[]) {
         pdfWrapper.appendChild(downloadBtn);
       }
       downloadBtn.classList.remove('hidden');
-      installTextRedactionBar(pdfWrapper, downloadBtn, registry);
+      installTextRedactionBar(
+        pdfWrapper,
+        downloadBtn,
+        registry,
+        () => activeDocuments.getActiveDocumentId(),
+        redactionTracker
+      );
 
       const downloadEditedPdf = async () => {
         try {
@@ -938,6 +1003,16 @@ async function ouvrirFichiers(files: FileList | File[]) {
         categories: ['document', 'document-export'],
         action: () => void downloadEditedPdf(),
       });
+      // menu « Fermer le document » et Ctrl+W : même confirmation que la croix de l'onglet
+      commands?.unregisterCommand('document:close');
+      commands?.registerCommand({
+        id: 'document:close',
+        labelKey: 'document.close',
+        icon: 'x',
+        shortcuts: ['Ctrl+W', 'Meta+W'],
+        categories: ['document', 'document-close'],
+        action: ({ documentId }) => void fermerDocument(documentId),
+      });
 
       const backBtn = document.getElementById('back-to-tools');
       if (backBtn) {
@@ -963,6 +1038,8 @@ async function ouvrirFichiers(files: FileList | File[]) {
     }
   } catch (error) {
     console.error('Error loading PDF Editor:', error);
+    // l'éditeur n'a pas démarré : on rend la zone de dépôt et le bouton Retour
+    if (!isViewerInitialized) viderEditeur();
     showAlert('Error', 'Failed to load the PDF Editor.');
   } finally {
     hideLoader();

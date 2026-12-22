@@ -1,13 +1,24 @@
 // barre d'outils rapide (favoris, récents, tous les outils) dans
 // l'en-tête de chaque outil, et carte « Continuer avec ce fichier » après un
 // téléchargement de PDF. Logique dans tool-navigation.ts.
-import { getLanguageFromUrl, onPageReady, trText } from '../i18n/i18n.js';
-import { getToolIdFromPath } from './disabled-tools.js';
+import {
+  getLanguageFromUrl,
+  hasKey,
+  onPageReady,
+  t,
+  trText,
+} from '../i18n/i18n.js';
+import {
+  getToolIdFromPath,
+  isToolDisabled,
+  loadRuntimeConfig,
+} from './disabled-tools.js';
 import { saveBlob } from './save-blob.js';
 import { zipper } from './zip-resultats.js';
 import {
   OUTILS,
   basculerFavori,
+  cleDuNom,
   correspond,
   deposerReprise,
   estPdf,
@@ -45,8 +56,14 @@ const stockage: Stockage = {
 };
 
 const courant = getToolIdFromPath();
+const langue = getLanguageFromUrl();
+const disponible = (id: string) => !isToolDisabled(id);
+/** Nom de l'outil dans la langue de la page. */
+const nomOutil = (id: string) =>
+  hasKey(cleDuNom(id)) ? t(cleDuNom(id)) : (outil(id)?.nom ?? id);
+const taille = (octets: number) => tailleLisible(octets, langue);
 const lien = (id: string) =>
-  urlOutil(id, import.meta.env.BASE_URL || '/', getLanguageFromUrl());
+  urlOutil(id, import.meta.env.BASE_URL || '/', langue);
 
 function el<K extends keyof HTMLElementTagNameMap>(
   tag: K,
@@ -106,14 +123,17 @@ window.addEventListener('beforeunload', (e) => {
 // --- Barre dans l'en-tête ------------------------------------------------
 
 function puce(id: string, genre: 'favori' | 'recent') {
-  const o = outil(id)!;
+  const nom = nomOutil(id);
   const a = el('a', `ap-puce${id === courant ? ' ap-puce-active' : ''}`);
   a.href = lien(id);
-  a.title = genre === 'favori' ? `Favori : ${o.nom}` : `Récent : ${o.nom}`;
+  a.title =
+    genre === 'favori'
+      ? trText('Favourite: {{name}}', { name: nom })
+      : trText('Recent: {{name}}', { name: nom });
   a.append(
     icone(genre === 'favori' ? 'ph-star' : 'ph-clock-counter-clockwise')
   );
-  a.append(el('span', '', o.nom));
+  a.append(el('span', '', nom));
   return a;
 }
 
@@ -123,7 +143,7 @@ function construireBarre(): HTMLElement {
   const zone = el('div', 'ap-raccourcis');
   const majRaccourcis = () => {
     zone.replaceChildren();
-    const r = raccourcis(stockage, courant);
+    const r = raccourcis(stockage, courant, undefined, disponible);
     r.favoris.forEach((id) => zone.append(puce(id, 'favori')));
     r.recents.forEach((id) => zone.append(puce(id, 'recent')));
   };
@@ -135,7 +155,7 @@ function construireBarre(): HTMLElement {
   bouton.setAttribute('aria-expanded', 'false');
   bouton.append(
     icone('ph-squares-four'),
-    el('span', '', 'Tous les outils'),
+    el('span', '', trText('All tools')),
     icone('ph-caret-down')
   );
 
@@ -177,31 +197,32 @@ function construirePanneau(majRaccourcis: () => void): HTMLElement {
   const p = el('div', 'ap-panneau');
   p.hidden = true;
   p.setAttribute('role', 'dialog');
-  p.setAttribute('aria-label', 'Tous les outils');
-  const titre = el('div', 'ap-panneau-titre', 'Aller à un outil');
+  p.setAttribute('aria-label', trText('All tools'));
+  const titre = el('div', 'ap-panneau-titre', trText('Go to a tool'));
   const recherche = el('input', 'ap-recherche') as HTMLInputElement;
   recherche.type = 'search';
-  recherche.placeholder = 'Rechercher un outil…';
+  recherche.placeholder = trText('Search for a tool...');
   const liste = el('ul', 'ap-liste');
 
   const dessiner = () => {
     const fav = favoris(stockage);
     const q = recherche.value.trim().toLowerCase();
-    const ordre = [...OUTILS].sort(
+    const ordre = OUTILS.filter((o) => disponible(o.id)).sort(
       (a, b) => Number(fav.includes(b.id)) - Number(fav.includes(a.id))
     );
     liste.replaceChildren();
     const fp = fichierProduit();
     titre.textContent = fp
-      ? `Continuer avec « ${fp.nom} » dans :`
-      : 'Aller à un outil';
+      ? trText('Continue with "{{name}}" in:', { name: fp.nom })
+      : trText('Go to a tool');
     for (const o of ordre) {
-      if (q && !correspond(o, q)) continue;
+      const nom = nomOutil(o.id);
+      if (q && !correspond(o, q, nom)) continue;
       if (fp && !o.entreePdf) continue;
       const li = el('li', 'ap-ligne');
       const a = el('a', `ap-lien${o.id === courant ? ' ap-lien-actif' : ''}`);
       a.href = lien(o.id);
-      a.append(icone(o.icone), el('span', '', o.nom));
+      a.append(icone(o.icone), el('span', '', nom));
       a.addEventListener('click', (e) => {
         // Ctrl/Maj/clic milieu : ouverture normale dans un autre onglet
         if (!fichierProduit() || e.ctrlKey || e.metaKey || e.shiftKey) return;
@@ -218,9 +239,13 @@ function construirePanneau(majRaccourcis: () => void): HTMLElement {
       etoile.setAttribute('aria-pressed', String(estFav));
       etoile.setAttribute(
         'aria-label',
-        estFav ? `Retirer ${o.nom} des favoris` : `Ajouter ${o.nom} aux favoris`
+        estFav
+          ? trText('Remove {{name}} from favourites', { name: nom })
+          : trText('Add {{name}} to favourites', { name: nom })
       );
-      etoile.title = estFav ? 'Retirer des favoris' : 'Ajouter aux favoris';
+      etoile.title = estFav
+        ? trText('Remove from favourites')
+        : trText('Add to favourites');
       etoile.append(icone(estFav ? 'ph-fill ph-star' : 'ph-star'));
       etoile.addEventListener('click', (e) => {
         e.stopPropagation();
@@ -236,7 +261,7 @@ function construirePanneau(majRaccourcis: () => void): HTMLElement {
         el(
           'li',
           'ap-vide',
-          'Aucun outil trouvé. Essayez : réduire, diviser, caviarder, mot de passe, Word.'
+          trText('No tool found. Try: compress, split, redact, password, Word.')
         )
       );
   };
@@ -263,12 +288,17 @@ function telecharger(r: Resultat) {
 async function telechargerTout(liste: Resultat[]) {
   if (liste.length === 1) return telecharger(liste[0]);
   try {
-    saveBlob(await zipper(liste), `${liste.length} fichiers.zip`);
+    saveBlob(
+      await zipper(liste),
+      `${trText('{{count}} files', { count: liste.length })}.zip`
+    );
     liste.forEach((r) => (r.telecharge = true));
   } catch (e) {
     console.error('ZIP impossible', e);
     window.alert(
-      'L’archive ZIP n’a pas pu être créée. Téléchargez les fichiers un par un.'
+      trText(
+        'The ZIP archive could not be created. Download the files one by one.'
+      )
     );
   }
 }
@@ -276,9 +306,7 @@ async function telechargerTout(liste: Resultat[]) {
 function fermerCarte() {
   if (
     resultats.some((r) => !r.telecharge) &&
-    !window.confirm(
-      'Le fichier produit n’a pas été téléchargé. Fermer quand même ?'
-    )
+    !window.confirm(trText('The file has not been downloaded. Close anyway?'))
   )
     return;
   resultats = [];
@@ -299,12 +327,12 @@ function dessinerCarte() {
   const c = el('div', 'ap-carte');
   c.id = 'ap-carte';
   c.setAttribute('role', 'region');
-  c.setAttribute('aria-label', 'Résultat');
+  c.setAttribute('aria-label', trText('Result'));
 
   const fermer = el('button', 'ap-carte-fermer');
   fermer.type = 'button';
-  fermer.setAttribute('aria-label', 'Fermer');
-  fermer.title = 'Fermer';
+  fermer.setAttribute('aria-label', trText('Close'));
+  fermer.title = trText('Close');
   fermer.append(icone('ph-x'));
   fermer.addEventListener('click', fermerCarte);
   const tete = el('div', 'ap-carte-tete');
@@ -314,7 +342,9 @@ function dessinerCarte() {
     el(
       'strong',
       '',
-      plusieurs ? `${resultats.length} fichiers prêts` : 'Fichier prêt'
+      plusieurs
+        ? trText('{{count}} files ready', { count: resultats.length })
+        : trText('File ready')
     ),
     fermer
   );
@@ -329,7 +359,7 @@ function dessinerCarte() {
     champ.type = 'text';
     champ.value = base;
     champ.spellcheck = false;
-    champ.setAttribute('aria-label', 'Nom du fichier');
+    champ.setAttribute('aria-label', trText('File name'));
     champ.addEventListener('input', () => {
       r.nom = nomSaisi(champ.value, ext);
     });
@@ -345,16 +375,16 @@ function dessinerCarte() {
       el(
         'div',
         'ap-carte-fichier',
-        tailleLisible(r.blob.size) + (r.telecharge ? ' · téléchargé' : '')
+        taille(r.blob.size) + (r.telecharge ? ` · ${trText('downloaded')}` : '')
       )
     );
     if (r.detail) c.append(el('div', 'ap-carte-detail', r.detail));
     c.append(
       r.telecharge
-        ? boutonPrincipal('Télécharger à nouveau', 'ph-download-simple', () =>
+        ? boutonPrincipal(trText('Download again'), 'ph-download-simple', () =>
             telecharger(r)
           )
-        : boutonPrincipal('Télécharger', 'ph-download-simple', () => {
+        : boutonPrincipal(trText('Download'), 'ph-download-simple', () => {
             telecharger(r);
             dessinerCarte();
           })
@@ -364,13 +394,14 @@ function dessinerCarte() {
     for (const r of resultats) {
       const li = el('li');
       li.append(el('span', 'ap-carte-liste-nom', r.nom));
-      li.append(
-        el('span', 'ap-carte-liste-taille', tailleLisible(r.blob.size))
-      );
+      li.append(el('span', 'ap-carte-liste-taille', taille(r.blob.size)));
       const b = el('button', 'ap-carte-liste-dl');
       b.type = 'button';
-      b.title = r.telecharge ? 'Téléchargé' : 'Télécharger';
-      b.setAttribute('aria-label', `Télécharger ${r.nom}`);
+      b.title = r.telecharge ? trText('Downloaded') : trText('Download');
+      b.setAttribute(
+        'aria-label',
+        trText('Download {{name}}', { name: r.nom })
+      );
       b.append(icone(r.telecharge ? 'ph-check' : 'ph-download-simple'));
       b.addEventListener('click', () => {
         telecharger(r);
@@ -384,7 +415,9 @@ function dessinerCarte() {
     if (restants.length)
       c.append(
         boutonPrincipal(
-          `Tout télécharger en ZIP (${restants.length})`,
+          trText('Download all as ZIP ({{count}})', {
+            count: restants.length,
+          }),
           'ph-file-zip',
           () => void telechargerTout(restants).then(() => dessinerCarte())
         )
@@ -397,19 +430,19 @@ function dessinerCarte() {
       'div',
       'ap-carte-invite',
       plusieurs
-        ? `Ou continuer avec « ${fp.nom} » :`
-        : 'Ou continuer avec ce fichier :'
+        ? trText('Or continue with "{{name}}":', { name: fp.nom })
+        : trText('Or continue with this file:')
     );
     const boutons = el('div', 'ap-carte-boutons');
-    for (const id of suggestions(stockage, courant)) {
+    for (const id of suggestions(stockage, courant, undefined, disponible)) {
       const o = outil(id)!;
       const b = el('button', 'ap-carte-bouton');
       b.type = 'button';
-      b.append(icone(o.icone), el('span', '', o.nom));
+      b.append(icone(o.icone), el('span', '', nomOutil(id)));
       b.addEventListener('click', () => void continuerAvec(id));
       boutons.append(b);
     }
-    const autre = el('button', 'ap-carte-autre', 'Autre outil…');
+    const autre = el('button', 'ap-carte-autre', trText('Another tool...'));
     autre.type = 'button';
     autre.addEventListener('click', (e) => {
       e.stopPropagation();
@@ -482,8 +515,8 @@ window.addEventListener('pdftools:file-produced', (e) => {
   if (!d.direct)
     annoncer(
       resultats.length > 1
-        ? `${resultats.length} fichiers prêts`
-        : `Fichier prêt : ${r.nom}`
+        ? trText('{{count}} files ready', { count: resultats.length })
+        : trText('File ready: {{name}}', { name: r.nom })
     );
 });
 
@@ -521,7 +554,7 @@ function noteReprise(nom: string) {
   n.setAttribute('role', 'status');
   n.append(
     icone('ph-arrow-bend-down-right'),
-    el('span', '', `Fichier repris : ${nom}`)
+    el('span', '', trText('File carried over: {{name}}', { name: nom }))
   );
   document.body.append(n);
   setTimeout(() => n.remove(), 4000);
@@ -530,18 +563,21 @@ function noteReprise(nom: string) {
 // --- Démarrage --------------------------------------------------------
 
 if (courant && outil(courant)) {
-  noterUtilisation(stockage, courant);
   // onglets distinguables : « Compresser un PDF - <marque> » (après la
   // traduction de la page, qui réécrit le titre)
-  const nomOutil = outil(courant)!.nom;
   onPageReady(() => {
-    if (!document.title.includes(nomOutil))
-      document.title = `${nomOutil} - ${document.title.split(' - ')[0]}`;
+    const nom = nomOutil(courant);
+    if (!document.title.includes(nom))
+      document.title = `${nom} - ${document.title.split(' - ')[0]}`;
   });
-  const zoneNav = document.querySelector(
-    'nav[data-simple-nav] .container > div'
-  );
-  if (zoneNav) zoneNav.append(construireBarre());
+  // la barre attend les traductions et la liste des outils désactivés
+  onPageReady(async () => {
+    await loadRuntimeConfig();
+    if (disponible(courant)) noterUtilisation(stockage, courant);
+    document
+      .querySelector('nav[data-simple-nav] .container > div')
+      ?.append(construireBarre());
+  });
   onPageReady(() => {
     // laisser l'outil brancher ses propres écouteurs avant de lui donner le
     // fichier ; si son champ de fichier n'est pas encore là, on réessaie

@@ -136,6 +136,19 @@ describe('trackAppliedRedactions', () => {
     expect(tracker.appliedTexts('one')).toEqual([]);
   });
 
+  it('keeps the searched text of marks the viewer returns without text', () => {
+    const viewer = mockRedactionPlugin();
+    const tracker = trackAppliedRedactions(viewer.plugin);
+    tracker.setMarkText('doc', 'a', 'FR76 1234');
+    tracker.setMarkText('doc', 'b', 'Removed');
+    viewer.mark('doc', { id: 'a', kind: 'text' });
+    viewer.mark('doc', { id: 'b', kind: 'text' });
+    viewer.unmark('doc', 'b');
+    expect(tracker.appliedTexts('doc')).toEqual([]);
+    viewer.apply('doc');
+    expect(tracker.appliedTexts('doc')).toEqual(['FR76 1234']);
+  });
+
   it('treats a mark that comes back after a reload as pending again', () => {
     const viewer = mockRedactionPlugin();
     const tracker = trackAppliedRedactions(viewer.plugin);

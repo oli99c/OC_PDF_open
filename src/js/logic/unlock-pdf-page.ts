@@ -4,7 +4,7 @@ import {
   formatBytes,
   readFileAsArrayBuffer,
 } from '../utils/helpers.js';
-import { decryptPdfBytes } from '../utils/pdf-decrypt.js';
+import { decryptPdfBytes, isWrongPasswordError } from '../utils/pdf-decrypt.js';
 import { icons, createIcons } from 'lucide';
 import JSZip from 'jszip';
 import { DecryptPdfState } from '@/types';
@@ -159,6 +159,7 @@ async function decryptPdf() {
       const zip = new JSZip();
       let successCount = 0;
       let errorCount = 0;
+      let wrongPassword = false;
 
       for (let i = 0; i < pageState.files.length; i++) {
         const file = pageState.files[i];
@@ -181,6 +182,7 @@ async function decryptPdf() {
           successCount++;
         } catch (fileError: unknown) {
           errorCount++;
+          wrongPassword ||= isWrongPasswordError(fileError);
           console.error(`Failed to decrypt ${file.name}:`, fileError);
         }
       }
@@ -191,7 +193,7 @@ async function decryptPdf() {
             'No PDF files could be decrypted. The password may be incorrect.'
           )
         );
-        error.name = 'PasswordError';
+        if (wrongPassword) error.name = 'PasswordError';
         throw error;
       }
 
@@ -213,23 +215,11 @@ async function decryptPdf() {
   } catch (error: unknown) {
     console.error('Error during PDF decryption:', error);
 
-    const errorMessage = error instanceof Error ? error.message : '';
     // messages des moteurs (CoherentPDF, PyMuPDF) : jamais affichés bruts
-    if (
-      errorMessage === 'INVALID_PASSWORD' ||
-      /decrypt|owner|password|mot de passe/i.test(errorMessage)
-    ) {
+    if (isWrongPasswordError(error)) {
       showAlert(
         'Incorrect Password',
         'The password you entered is incorrect. Please try again.'
-      );
-    } else if (
-      error instanceof Error &&
-      (error.name === 'PasswordError' || /password/i.test(errorMessage))
-    ) {
-      showAlert(
-        'Password Error',
-        'Unable to decrypt the PDF with the provided password.'
       );
     } else {
       showAlert(

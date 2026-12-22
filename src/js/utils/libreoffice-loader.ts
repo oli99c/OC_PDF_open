@@ -32,9 +32,14 @@ const COMPILE_STALL_MS = 90_000;
 const INIT_STALL_MS = 20_000;
 const INIT_STAGE = /LibreOfficeKit/;
 const MAX_ATTEMPTS = 4;
-/** Conversion sans réponse au-delà de 60 s + 30 s par Mo = bloquée. */
-const CONVERT_BASE_MS = 60_000;
+/**
+ * Conversion sans réponse au-delà de 3 min + 30 s par Mo = sans doute bloquée. Le moteur
+ * ne signale aucune progression et un petit fichier peut donner des milliers de pages :
+ * les relances reçoivent 4 fois plus de temps, pour qu'une conversion longue aboutisse.
+ */
+const CONVERT_BASE_MS = 180_000;
 const CONVERT_PER_MB_MS = 30_000;
+const CONVERT_RETRY_FACTOR = 4;
 const MAX_CONVERT_ATTEMPTS = 3;
 
 /** Arrête un moteur calé sans attendre indéfiniment sa réponse. */
@@ -250,6 +255,8 @@ export class LibreOfficeConverter {
       let result: Awaited<ReturnType<WorkerBrowserConverter['convert']>>;
       for (let attempt = 1; ; attempt++) {
         let timer: ReturnType<typeof setTimeout> | undefined;
+        const attemptMs =
+          attempt === 1 ? limitMs : limitMs * CONVERT_RETRY_FACTOR;
         const outcome = await Promise.race([
           this.converter!.convert(
             uint8Array.slice(),
@@ -260,7 +267,7 @@ export class LibreOfficeConverter {
             file.name
           ),
           new Promise<'timeout'>((r) => {
-            timer = setTimeout(() => r('timeout'), limitMs);
+            timer = setTimeout(() => r('timeout'), attemptMs);
           }),
         ]).finally(() => clearTimeout(timer));
         if (outcome !== 'timeout') {

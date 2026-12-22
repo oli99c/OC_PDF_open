@@ -13,6 +13,15 @@ export interface PdfDecryptResult {
 
 const DECRYPT_LOG_PREFIX = '[PDF Decrypt]';
 
+/** Messages de CoherentPDF qui signifient bien « mot de passe refusé ». */
+const CPDF_WRONG_PASSWORD =
+  /bad (?:owner )?password|bad aesv3 user or owner password|wrong password|with owner password failed/i;
+
+/** Le mot de passe a été refusé (et non : fichier abîmé, chiffrement non géré…). */
+export function isWrongPasswordError(error: unknown): boolean {
+  return error instanceof Error && error.name === 'PasswordError';
+}
+
 function getErrorMessage(error: unknown): string {
   if (error instanceof Error && error.message) {
     return error.message;
@@ -126,6 +135,7 @@ export async function decryptPdfBytes(
   password: string
 ): Promise<PdfDecryptResult> {
   const errors: string[] = [];
+  let wrongPassword = false;
 
   if (isCpdfAvailable()) {
     console.info(`${DECRYPT_LOG_PREFIX} Trying CoherentPDF decryption`);
@@ -144,6 +154,7 @@ export async function decryptPdfBytes(
         `${DECRYPT_LOG_PREFIX} Decryption with CoherentPDF failed. Falling back to PyMuPDF. Reason: ${errorMessage}`
       );
       errors.push(`CoherentPDF: ${errorMessage}`);
+      wrongPassword = CPDF_WRONG_PASSWORD.test(errorMessage);
     }
   } else {
     console.info(
@@ -167,11 +178,14 @@ export async function decryptPdfBytes(
         `${DECRYPT_LOG_PREFIX} PyMuPDF decryption failed: ${errorMessage}`
       );
       errors.push(`PyMuPDF: ${errorMessage}`);
+      wrongPassword ||= isWrongPasswordError(error);
     }
   } else {
     console.warn(`${DECRYPT_LOG_PREFIX} PyMuPDF is not configured`);
     errors.push(trText('PyMuPDF: not configured.'));
   }
 
-  throw new Error(errors.join('\n'));
+  const failure = new Error(errors.join('\n'));
+  if (wrongPassword) failure.name = 'PasswordError';
+  throw failure;
 }

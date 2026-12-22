@@ -8,6 +8,7 @@ const engines = vi.hoisted(() => ({
   stallStartOf: 0,
   stallConvertOf: 0,
   slowCompileMs: 0,
+  slowConvertMs: 0,
 }));
 
 vi.mock('@matbee/libreoffice-converter/browser', () => ({
@@ -36,10 +37,13 @@ vi.mock('@matbee/libreoffice-converter/browser', () => ({
     }
     convert() {
       if (this.n === engines.stallConvertOf) return new Promise(() => {});
-      return Promise.resolve({
+      const pdf = {
         data: new Uint8Array([37, 80, 68, 70]),
         mimeType: 'application/pdf',
-      });
+      };
+      return new Promise((r) =>
+        setTimeout(() => r(pdf), engines.slowConvertMs)
+      );
     }
     destroy() {
       return new Promise<void>(() => {}); // ne répond pas non plus
@@ -56,6 +60,7 @@ describe('LibreOffice engine watchdog', () => {
       stallStartOf: 0,
       stallConvertOf: 0,
       slowCompileMs: 0,
+      slowConvertMs: 0,
     });
     globalThis.fetch = vi.fn(
       async () => new Response(new Uint8Array([1, 2]))
@@ -99,10 +104,25 @@ describe('LibreOffice engine watchdog', () => {
     const c = new LibreOfficeConverter('/lo/');
     await c.initialize();
     const pdf = c.convertToPdf(new File(['x'], 'balance.xlsx'));
-    await vi.advanceTimersByTimeAsync(120_000);
+    await vi.advanceTimersByTimeAsync(200_000);
     const blob = await pdf;
     expect(blob.type).toBe('application/pdf');
     expect(engines.created).toBe(2);
     expect(engines.terminated).toBe(1);
+  });
+
+  it.each([
+    [170_000, 1], // moins de 3 min : jamais interrompue
+    [600_000, 2], // 10 min : aboutit à la relance, qui a plus de temps
+  ])('lets a %i ms conversion finish', async (ms, moteurs) => {
+    engines.slowConvertMs = ms;
+    const { LibreOfficeConverter } =
+      await import('../js/utils/libreoffice-loader');
+    const c = new LibreOfficeConverter('/lo/');
+    await c.initialize();
+    const pdf = c.convertToPdf(new File(['x'], 'balance.xlsx'));
+    await vi.advanceTimersByTimeAsync(ms + 200_000);
+    expect((await pdf).type).toBe('application/pdf');
+    expect(engines.created).toBe(moteurs);
   });
 });

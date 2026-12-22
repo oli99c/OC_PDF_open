@@ -5,6 +5,7 @@
 
 export interface OutilRapide {
   id: string;
+  /** Nom français, repris dans la recherche ; l'affichage passe par cleDuNom(). */
   nom: string;
   icone: string;
   /** L'outil accepte un PDF en entrée (sinon Word, Excel ou images). */
@@ -18,8 +19,18 @@ export const OUTILS: readonly OutilRapide[] = [
     icone: 'ph-pencil-simple',
     entreePdf: true,
   },
-  { id: 'merge-pdf', nom: 'Fusionner des PDF', icone: 'ph-browsers', entreePdf: true },
-  { id: 'split-pdf', nom: 'Scinder un PDF', icone: 'ph-scissors', entreePdf: true },
+  {
+    id: 'merge-pdf',
+    nom: 'Fusionner des PDF',
+    icone: 'ph-browsers',
+    entreePdf: true,
+  },
+  {
+    id: 'split-pdf',
+    nom: 'Scinder un PDF',
+    icone: 'ph-scissors',
+    entreePdf: true,
+  },
   {
     id: 'compress-pdf',
     nom: 'Compresser un PDF',
@@ -109,7 +120,8 @@ const MOTS_CLES: Record<string, string> = {
     'editer modifier annoter caviarder caviardage noircir masquer anonymiser iban rib surligner commenter signer signature texte',
   'merge-pdf': 'fusion combiner assembler joindre regrouper',
   'split-pdf': 'diviser decouper separer couper scission',
-  'compress-pdf': 'reduire alleger taille poids mail email envoyer portail optimiser',
+  'compress-pdf':
+    'reduire alleger taille poids mail email envoyer portail optimiser',
   'ocr-pdf':
     'reconnaissance texte cherchable rechercher copier scan scanne numerise',
   'organize-pdf': 'organiser ordre reordonner deplacer trier pages dupliquer',
@@ -134,21 +146,42 @@ export const sansAccents = (t: string) =>
 
 /**
  * L'outil correspond-il à la recherche ? Chaque mot tapé doit commencer un
- * mot du nom, des mots-clés ou de l'identifiant (« rotation » ne doit pas
- * trouver « numérotation »).
+ * mot du nom, des mots-clés, de l'identifiant ou du texte affiché (« rotation »
+ * ne doit pas trouver « numérotation »).
  */
-export function correspond(o: OutilRapide, recherche: string): boolean {
+export function correspond(
+  o: OutilRapide,
+  recherche: string,
+  texteAffiche = ''
+): boolean {
   const mots = sansAccents(recherche).split(/\s+/).filter(Boolean);
   if (!mots.length) return true;
-  const vocab = sansAccents(`${o.nom} ${MOTS_CLES[o.id] || ''} ${o.id}`)
-    .split(/[^a-z0-9]+/)
+  const vocab = sansAccents(
+    `${o.nom} ${MOTS_CLES[o.id] || ''} ${o.id} ${texteAffiche}`
+  )
+    .split(/[^\p{L}\p{N}]+/u)
     .filter(Boolean);
   // pluriel toléré : « mots de passe » trouve « mot de passe »
-  const singulier = (m: string) =>
-    m.length > 3 ? m.replace(/[sx]$/, '') : m;
+  const singulier = (m: string) => (m.length > 3 ? m.replace(/[sx]$/, '') : m);
+  // chinois, japonais… : pas d'espace entre les mots, on cherche partout
+  const sansEspaces = (m: string) =>
+    /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}]/u.test(m);
   return mots.every((m) =>
-    vocab.some((v) => v.startsWith(m) || v.startsWith(singulier(m)))
+    vocab.some(
+      (v) =>
+        v.startsWith(m) ||
+        v.startsWith(singulier(m)) ||
+        (sansEspaces(m) && v.includes(m))
+    )
   );
+}
+
+/** Clé de traduction du nom (tools.json), la même que sur l'accueil. */
+export function cleDuNom(id: string): string {
+  const cle =
+    { 'edit-pdf': 'pdfEditor', 'organize-pdf': 'duplicateOrganize' }[id] ??
+    id.replace(/-(\w)/g, (_, c: string) => c.toUpperCase());
+  return `tools:${cle}.name`;
 }
 
 const PAR_ID = new Map(OUTILS.map((o) => [o.id, o]));
@@ -216,10 +249,20 @@ export function noterUtilisation(s: Stockage, id: string) {
   );
 }
 
+type Filtre = (id: string) => boolean;
+const tous: Filtre = () => true;
+
 /** Raccourcis de la barre : favoris d'abord, puis récents non favoris. */
-export function raccourcis(s: Stockage, courant: string | null, max = 6) {
-  const fav = favoris(s);
-  const rec = recents(s).filter((id) => !fav.includes(id) && id !== courant);
+export function raccourcis(
+  s: Stockage,
+  courant: string | null,
+  max = 6,
+  disponible: Filtre = tous
+) {
+  const fav = favoris(s).filter(disponible);
+  const rec = recents(s).filter(
+    (id) => disponible(id) && !fav.includes(id) && id !== courant
+  );
   return {
     favoris: fav.slice(0, max),
     recents: rec.slice(0, Math.max(0, Math.min(3, max - fav.length))),
@@ -230,10 +273,15 @@ export const estPdf = (nom: string, type = '') =>
   type === 'application/pdf' || /\.pdf$/i.test(nom);
 
 /** Outils proposés après production d'un PDF : favoris PDF puis suites logiques. */
-export function suggestions(s: Stockage, courant: string | null, max = 4) {
+export function suggestions(
+  s: Stockage,
+  courant: string | null,
+  max = 4,
+  disponible: Filtre = tous
+) {
   const fav = favoris(s).filter((id) => outil(id)?.entreePdf);
   return [...new Set([...fav, ...SUITES_PDF])]
-    .filter((id) => id !== courant)
+    .filter((id) => id !== courant && disponible(id))
     .slice(0, max);
 }
 
@@ -285,7 +333,10 @@ export function nomSaisi(saisie: string, ext: string): string {
 }
 
 /** « a.pdf » déjà pris par un résultat en attente → « a (2).pdf », « a (3).pdf »… */
-export function nomLibre(nom: string, pris: readonly { nom: string }[]): string {
+export function nomLibre(
+  nom: string,
+  pris: readonly { nom: string }[]
+): string {
   const noms = new Set(pris.map((p) => p.nom.toLowerCase()));
   if (!noms.has(nom.toLowerCase())) return nom;
   const [base, ext] = separerExtension(nom);
@@ -305,10 +356,12 @@ export function messageAGarder(type: string, message: string): boolean {
   return /\d\s*(%|[KMG]i?B|[kKMG]o)(?!\w)/.test(message);
 }
 
-export function tailleLisible(octets: number): string {
-  if (octets < 1024) return `${octets} o`;
-  if (octets < 1024 * 1024) return `${Math.round(octets / 1024)} Ko`;
-  return `${(octets / 1024 / 1024).toFixed(1).replace('.', ',')} Mo`;
+export function tailleLisible(octets: number, langue = 'fr'): string {
+  const [o, ko, mo] = langue === 'fr' ? ['o', 'Ko', 'Mo'] : ['B', 'KB', 'MB'];
+  if (octets < 1024) return `${octets} ${o}`;
+  if (octets < 1024 * 1024) return `${Math.round(octets / 1024)} ${ko}`;
+  const n = (octets / 1024 / 1024).toFixed(1);
+  return `${langue === 'fr' ? n.replace('.', ',') : n} ${mo}`;
 }
 
 export function urlOutil(id: string, base: string, langue: string): string {

@@ -35,6 +35,7 @@ import {
 import { sanitizeTranslationHtml } from './utils/translation-html.js';
 import type { ToolCategory } from '@/types';
 import {
+  cleDuNom,
   correspond,
   outil,
   sansAccents,
@@ -152,7 +153,8 @@ const init = async () => {
         brandName,
         title: t('simpleMode.title'),
       });
-      if (toolHere) document.title = `${toolHere.nom} - ${brandName}`;
+      if (toolHere)
+        document.title = `${t(cleDuNom(toolHere.id))} - ${brandName}`;
 
       const toolsHeader = document.getElementById('tools-header');
       if (toolsHeader) {
@@ -778,10 +780,10 @@ const init = async () => {
             toolHref.split('/').pop()?.replace('.html', '') || toolName;
 
           // même recherche que la barre du haut : début de mot, sans accents,
-          // mots-clés d'usage (« iban », « mail », « scan »…)
+          // mots-clés d'usage (« iban », « mail », « scan »…) et texte de la carte
           const known = outil(toolId);
           const isMatch = known
-            ? correspond(known, searchTerm)
+            ? correspond(known, searchTerm, `${toolName} ${toolSubtitle}`)
             : sansAccents(toolName).includes(sansAccents(searchTerm)) ||
               sansAccents(toolSubtitle).includes(sansAccents(searchTerm));
           const isDuplicate = seenToolIds.has(toolId);

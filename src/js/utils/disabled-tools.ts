@@ -13,13 +13,16 @@ function normalizeToolId(toolId: string): string {
 const disabledToolsSet = new Set<string>(
   __DISABLED_TOOLS__.map(normalizeToolId)
 );
-let runtimeConfigLoaded = false;
+let runtimeConfig: Promise<void> | null = null;
 let editorDisabledCategories: string[] = [];
 
-export async function loadRuntimeConfig(): Promise<void> {
-  if (runtimeConfigLoaded) return;
-  runtimeConfigLoaded = true;
+/** Un seul chargement, partagé : chaque appelant attend qu'il soit terminé. */
+export function loadRuntimeConfig(): Promise<void> {
+  runtimeConfig ??= fetchRuntimeConfig();
+  return runtimeConfig;
+}
 
+async function fetchRuntimeConfig(): Promise<void> {
   try {
     const response = await fetch(`${import.meta.env.BASE_URL}config.json`, {
       cache: 'no-cache',

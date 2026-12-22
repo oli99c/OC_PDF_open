@@ -452,6 +452,18 @@
     ],
     "fileCount": 1
   },
+  "Add to favourites": {
+    "files": [
+      "utils/quick-tools-bar.ts"
+    ],
+    "fileCount": 1
+  },
+  "Add {{name}} to favourites": {
+    "files": [
+      "utils/quick-tools-bar.ts"
+    ],
+    "fileCount": 1
+  },
   "Add/Edit/Extract Attachments": {
     "files": [
       "utils/wasm-provider.ts"
@@ -588,6 +600,12 @@
   "All files repaired successfully!": {
     "files": [
       "logic/repair-pdf.ts"
+    ],
+    "fileCount": 1
+  },
+  "All tools": {
+    "files": [
+      "utils/quick-tools-bar.ts"
     ],
     "fileCount": 1
   },
@@ -763,6 +781,12 @@
   "Annotations removed successfully!": {
     "files": [
       "logic/remove-annotations-page.ts"
+    ],
+    "fileCount": 1
+  },
+  "Another tool...": {
+    "files": [
+      "utils/quick-tools-bar.ts"
     ],
     "fileCount": 1
   },
@@ -1375,9 +1399,10 @@
   },
   "Close": {
     "files": [
-      "logic/edit-pdf-text-page.ts"
+      "logic/edit-pdf-text-page.ts",
+      "utils/quick-tools-bar.ts"
     ],
-    "fileCount": 1
+    "fileCount": 2
   },
   "Close (Esc)": {
     "files": [
@@ -1612,6 +1637,12 @@
   "Content hash does not match messageDigest attribute: PDF was modified after signing": {
     "files": [
       "logic/validate-signature-pdf.ts"
+    ],
+    "fileCount": 1
+  },
+  "Continue with \"{{name}}\" in:": {
+    "files": [
+      "utils/quick-tools-bar.ts"
     ],
     "fileCount": 1
   },
@@ -2631,13 +2662,26 @@
   "Download": {
     "files": [
       "logic/form-filler-page.ts",
+      "utils/quick-tools-bar.ts",
       "workflow/nodes/registry.ts"
     ],
-    "fileCount": 2
+    "fileCount": 3
   },
   "Download Edited PDF": {
     "files": [
       "logic/edit-pdf-page.ts"
+    ],
+    "fileCount": 1
+  },
+  "Download again": {
+    "files": [
+      "utils/quick-tools-bar.ts"
+    ],
+    "fileCount": 1
+  },
+  "Download all as ZIP ({{count}})": {
+    "files": [
+      "utils/quick-tools-bar.ts"
     ],
     "fileCount": 1
   },
@@ -2650,6 +2694,18 @@
   "Download as PDF or ZIP automatically": {
     "files": [
       "workflow/nodes/registry.ts"
+    ],
+    "fileCount": 1
+  },
+  "Download {{name}}": {
+    "files": [
+      "utils/quick-tools-bar.ts"
+    ],
+    "fileCount": 1
+  },
+  "Downloaded": {
+    "files": [
+      "utils/quick-tools-bar.ts"
     ],
     "fileCount": 1
   },
@@ -3670,6 +3726,12 @@
     ],
     "fileCount": 1
   },
+  "Favourite: {{name}}": {
+    "files": [
+      "utils/quick-tools-bar.ts"
+    ],
+    "fileCount": 1
+  },
   "Features enabled by this module:": {
     "files": [
       "utils/wasm-provider.ts"
@@ -3718,6 +3780,12 @@
     ],
     "fileCount": 1
   },
+  "File carried over: {{name}}": {
+    "files": [
+      "utils/quick-tools-bar.ts"
+    ],
+    "fileCount": 1
+  },
   "File exists but could not be read. Check CORS configuration.": {
     "files": [
       "utils/wasm-provider.ts"
@@ -3730,6 +3798,24 @@
       "logic/merge-pdf-page.ts"
     ],
     "fileCount": 2
+  },
+  "File name": {
+    "files": [
+      "utils/quick-tools-bar.ts"
+    ],
+    "fileCount": 1
+  },
+  "File ready": {
+    "files": [
+      "utils/quick-tools-bar.ts"
+    ],
+    "fileCount": 1
+  },
+  "File ready: {{name}}": {
+    "files": [
+      "utils/quick-tools-bar.ts"
+    ],
+    "fileCount": 1
   },
   "File size reduced from {{originalSize}} to {{compressedSize}} (Saved {{percent}}%).": {
     "files": [
@@ -4136,6 +4222,12 @@
   "Go back": {
     "files": [
       "utils/editor-extras.ts"
+    ],
+    "fileCount": 1
+  },
+  "Go to a tool": {
+    "files": [
+      "utils/quick-tools-bar.ts"
     ],
     "fileCount": 1
   },
@@ -5668,6 +5760,12 @@
     ],
     "fileCount": 1
   },
+  "No tool found. Try: compress, split, redact, password, Word.": {
+    "files": [
+      "utils/quick-tools-bar.ts"
+    ],
+    "fileCount": 1
+  },
   "No valid page numbers found.": {
     "files": [
       "logic/extract-pages-page.ts"
@@ -5902,6 +6000,18 @@
   "Options (One per line or comma separated)": {
     "files": [
       "logic/form-creator.ts"
+    ],
+    "fileCount": 1
+  },
+  "Or continue with \"{{name}}\":": {
+    "files": [
+      "utils/quick-tools-bar.ts"
+    ],
+    "fileCount": 1
+  },
+  "Or continue with this file:": {
+    "files": [
+      "utils/quick-tools-bar.ts"
     ],
     "fileCount": 1
   },
@@ -6465,12 +6575,6 @@
       "workflow/nodes/decrypt-node.ts"
     ],
     "fileCount": 2
-  },
-  "Password Error": {
-    "files": [
-      "logic/unlock-pdf-page.ts"
-    ],
-    "fileCount": 1
   },
   "Password Needed": {
     "files": [
@@ -7433,6 +7537,12 @@
     ],
     "fileCount": 2
   },
+  "Recent: {{name}}": {
+    "files": [
+      "utils/quick-tools-bar.ts"
+    ],
+    "fileCount": 1
+  },
   "Red": {
     "files": [
       "logic/bookmark-pdf.ts"
@@ -7610,6 +7720,12 @@
     ],
     "fileCount": 5
   },
+  "Remove from favourites": {
+    "files": [
+      "utils/quick-tools-bar.ts"
+    ],
+    "fileCount": 1
+  },
   "Remove metadata, scripts, and hidden data": {
     "files": [
       "workflow/nodes/registry.ts"
@@ -7643,6 +7759,12 @@
   "Remove {{name}}": {
     "files": [
       "logic/compress-pdf-page.ts"
+    ],
+    "fileCount": 1
+  },
+  "Remove {{name}} from favourites": {
+    "files": [
+      "utils/quick-tools-bar.ts"
     ],
     "fileCount": 1
   },
@@ -7806,6 +7928,12 @@
       "workflow/nodes/scanner-effect-node.ts"
     ],
     "fileCount": 2
+  },
+  "Result": {
+    "files": [
+      "utils/quick-tools-bar.ts"
+    ],
+    "fileCount": 1
   },
   "Retain Page Labels": {
     "files": [
@@ -8009,6 +8137,12 @@
   "Search Text": {
     "files": [
       "workflow/nodes/control-specs.ts"
+    ],
+    "fileCount": 1
+  },
+  "Search for a tool...": {
+    "files": [
+      "utils/quick-tools-bar.ts"
     ],
     "fileCount": 1
   },
@@ -8843,6 +8977,12 @@
     ],
     "fileCount": 1
   },
+  "The ZIP archive could not be created. Download the files one by one.": {
+    "files": [
+      "utils/quick-tools-bar.ts"
+    ],
+    "fileCount": 1
+  },
   "The bytes excluded by /ByteRange are not exactly a hex-encoded signature": {
     "files": [
       "logic/validate-signature-pdf.ts"
@@ -8900,6 +9040,12 @@
   "The file could not be read: it may be damaged or not a PDF.": {
     "files": [
       "utils/friendly-error.ts"
+    ],
+    "fileCount": 1
+  },
+  "The file has not been downloaded. Close anyway?": {
+    "files": [
+      "utils/quick-tools-bar.ts"
     ],
     "fileCount": 1
   },
@@ -9272,12 +9418,6 @@
   "Ultra (384 DPI)": {
     "files": [
       "workflow/nodes/control-specs.ts"
-    ],
-    "fileCount": 1
-  },
-  "Unable to decrypt the PDF with the provided password.": {
-    "files": [
-      "logic/unlock-pdf-page.ts"
     ],
     "fileCount": 1
   },
@@ -9935,7 +10075,7 @@
     ],
     "fileCount": 1
   },
-  "Your annotations have not been downloaded yet. If you leave, they will be lost.": {
+  "Your changes have not been downloaded yet. If you leave, they will be lost.": {
     "files": [
       "logic/edit-pdf-page.ts"
     ],
@@ -9968,6 +10108,12 @@
   "Zoom(%)": {
     "files": [
       "logic/bookmark-pdf.ts"
+    ],
+    "fileCount": 1
+  },
+  "downloaded": {
+    "files": [
+      "utils/quick-tools-bar.ts"
     ],
     "fileCount": 1
   },
@@ -10004,6 +10150,18 @@
   "{{brandName}} - {{title}}": {
     "files": [
       "main.ts"
+    ],
+    "fileCount": 1
+  },
+  "{{count}} files": {
+    "files": [
+      "utils/quick-tools-bar.ts"
+    ],
+    "fileCount": 1
+  },
+  "{{count}} files ready": {
+    "files": [
+      "utils/quick-tools-bar.ts"
     ],
     "fileCount": 1
   },

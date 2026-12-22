@@ -19,7 +19,8 @@ export interface ViewerCommand {
   labelKey: string;
   icon: string;
   categories: string[];
-  action: () => void;
+  shortcuts?: string[];
+  action: (context: { documentId: string }) => void;
 }
 
 export interface ViewerCommandsPlugin {

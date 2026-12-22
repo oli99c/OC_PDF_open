@@ -31,6 +31,8 @@ export interface ActiveDocumentSource {
 }
 
 export interface AppliedRedactionTracker {
+  /** Texte couvert par une marque que la visionneuse ne sait pas conserver. */
+  setMarkText: (documentId: string, markId: string, text: string) => void;
   appliedTexts: (documentId: string) => (string | undefined)[];
   forget: (documentId: string) => void;
 }

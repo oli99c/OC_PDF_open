@@ -1,8 +1,10 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import {
   CLE_FAVORIS,
   OUTILS,
   basculerFavori,
+  cleDuNom,
   correspond,
   noterUtilisation,
   raccourcis,
@@ -17,6 +19,38 @@ import {
   tailleLisible,
   type Stockage,
 } from '../js/utils/tool-navigation';
+
+describe('langue et outils désactivés', () => {
+  it('chaque outil a un nom traduit ; en français, celui du catalogue', () => {
+    const lire = (l: string) =>
+      JSON.parse(readFileSync(`public/locales/${l}/tools.json`, 'utf8'));
+    const [fr, en] = [lire('fr'), lire('en')];
+    for (const o of OUTILS) {
+      const cle = cleDuNom(o.id).replace(/^tools:|\.name$/g, '');
+      expect(fr[cle]?.name, o.id).toBe(o.nom);
+      expect(en[cle]?.name, o.id).toBeTruthy();
+    }
+  });
+  it('recherche aussi dans le texte affiché, au début des mots', () => {
+    const edit = OUTILS.find((o) => o.id === 'edit-pdf')!;
+    const carte = 'PDF Editor Annotate, highlight, redact 编辑文件';
+    expect(correspond(edit, 'redact')).toBe(false);
+    expect(correspond(edit, 'highlight pdf', carte)).toBe(true);
+    expect(correspond(edit, '文件', carte)).toBe(true);
+    expect(correspond(edit, 'light', carte)).toBe(false);
+  });
+  it('écarte les outils désactivés, sans réduire le nombre proposé', () => {
+    const s: Stockage = {
+      getItem: () => JSON.stringify(['ocr-pdf', 'merge-pdf']),
+      setItem: () => {},
+    };
+    const dispo = (id: string) => id !== 'ocr-pdf';
+    expect(raccourcis(s, null, 6, dispo).favoris).toEqual(['merge-pdf']);
+    const sug = suggestions(s, null, 4, dispo);
+    expect(sug).toHaveLength(4);
+    expect(sug).not.toContain('ocr-pdf');
+  });
+});
 
 describe('fichier produit', () => {
   it('ajoute le suffixe de l’outil au nom source', () => {

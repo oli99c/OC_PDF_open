@@ -162,6 +162,26 @@ describe('pdf decrypt', () => {
     );
   });
 
+  it.each([
+    ['Encryption: Bad password when decrypting single stream', true],
+    ['cannot decrypt: unsupported owner encryption', false],
+  ])(
+    'tells a refused password from other failures: %s',
+    async (msg, refuse) => {
+      mockIsPyMuPDFAvailable.mockReturnValue(false);
+      mockGetCpdf.mockResolvedValue({
+        setSlow: vi.fn(),
+        fromMemory: () => {
+          throw new Error(msg);
+        },
+      });
+      const erreur = await pdfDecryptModule
+        .decryptPdfBytes(new Uint8Array([9]), 'x')
+        .catch((e: unknown) => e);
+      expect(pdfDecryptModule.isWrongPasswordError(erreur)).toBe(refuse);
+    }
+  );
+
   it('aggregates engine errors when decryption fails', async () => {
     const cpdf = {
       setSlow: vi.fn(),
